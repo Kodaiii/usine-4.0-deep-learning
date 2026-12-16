@@ -36,6 +36,44 @@ SVM_C = (0.1, 1, 10, 100, 1000)
 SVM_GAMMA_RELATIF = (0.01, 0.1, 1, 10)
 SVM_PLIS = 5
 
+# Détecteur YOLOv8n (deep learning), pré-entraîné sur COCO puis fine-tuné sur NEU-DET
+YOLO_TAILLE = 320        # images 200 × 200 agrandies à 320 : aide pour les petits défauts (inclusions, rayures)
+YOLO_EPOQUES = 60
+YOLO_PATIENCE = 20       # arrêt si la validation ne progresse plus pendant 20 époques
+YOLO_LOT = 16
+# Augmentations : en plus de celles par défaut d'Ultralytics, retournement vertical (un défaut de tôle n'a pas
+# de « haut » ni de « bas », contrairement aux objets du quotidien pour lesquels YOLO a été conçu)
+YOLO_RETOURNEMENT_VERTICAL = 0.5
+
+# --- Hypothèses de coût (choisies par le groupe, à écrire telles quelles dans le rapport) ---------------------
+# Ordres de grandeur plausibles, pas des chiffres de l'usine : les seuils changent si l'usine en donne d'autres.
+# Le système est une AIDE à l'opérateur : il signale des zones, l'opérateur regarde et décide.
+
+# Défaut manqué : une tôle défectueuse part chez le client (réclamation, retour, pénalité). Le coût dépend de la
+# gravité du défaut :
+TOLES_COUT_DEFAUT_MANQUE = {
+    "crazing": 2_000,          # grave : fissures fines qui peuvent se propager, tôle fragilisée
+    "inclusion": 2_000,        # grave : corps étranger dans le métal, point faible
+    "pitted_surface": 500,     # moyen : amorce de corrosion
+    "rolled-in_scale": 500,    # moyen : gêne la peinture et le revêtement
+    "scratches": 500,          # moyen : surtout esthétique, sauf rayures profondes
+    "patches": 100,            # faible : esthétique
+}
+# Défaut bien signalé mais avec le mauvais type : l'opérateur corrige en regardant, mais le tri ou le traitement
+# de la tôle peut partir dans la mauvaise filière.
+TOLES_COUT_MAUVAIS_TYPE = 50
+# Fausse alerte (boîte sur une zone saine) : l'opérateur vérifie ~1 minute pour rien.
+TOLES_COUT_FAUSSE_ALERTE = 5
+
+# Un défaut est « trouvé » (pour le calcul du coût) si une boîte le recouvre avec un IoU >= 0,3 : il suffit que
+# l'opérateur soit envoyé au bon endroit, et les boîtes annotées des défauts de texture sont approximatives.
+# La mAP@0.5 reste la métrique standard pour comparer les méthodes.
+TOLES_IOU_COUT = 0.3
+
+# Charge de l'opérateur : le besoin de départ est un contrôle fatigant. Un seuil qui donne plus d'une fausse alerte
+# par tôle en moyenne est rejeté, quel que soit son coût.
+TOLES_MAX_FAUSSES_ALERTES_PAR_TOLE = 1.0
+
 # ---------------------------------------------------------------------------------------------------------------
 # Partie 3 : maintenance des pompes (SKAB)
 # ---------------------------------------------------------------------------------------------------------------
