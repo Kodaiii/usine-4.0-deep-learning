@@ -1,0 +1,41 @@
+{
+  "YOLOv8n": {
+    "seuils": {
+      "crazing": 0.08,
+      "inclusion": 0.13,
+      "patches": 0.31,
+      "pitted_surface": 0.13,
+      "rolled-in_scale": 0.07,
+      "scratches": 0.12
+    },
+    "val_cout_total": 22780,
+    "val_cout_par_tole": 189.83,
+    "val_seuil_commun": 0.1,
+    "val_cout_seuil_commun": 32750,
+    "val_defauts": 263,
+    "val_trouves": 246,
+    "val_mauvais_type": 2,
+    "val_manques": 15,
+    "val_fausses_alertes": 116
+  },
+  "Référence classique": {
+    "seuils": {
+      "crazing": 2.0825,
+      "inclusion": 2.2658,
+      "patches": 2.574,
+      "pitted_surface": 1.7532,
+      "rolled-in_scale": 2.1816,
+      "scratches": 1.7532
+    },
+    "val_cout_total": 163885,
+    "val_cout_par_tole": 1365.71,
+    "val_seuil_commun": 1.7532,
+    "val_cout_seuil_commun": 163945,
+    "val_defauts": 263,
+    "val_trouves": 127,
+    "val_mauvais_type": 2,
+    "val_manques": 134,
+    "val_fausses_alertes": 97
+  },
+  "val_cout_si_rien_signale": 274700.0
+}
