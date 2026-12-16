@@ -39,6 +39,7 @@ ETAPES = [
     ("rares", "rares.py", "jeu réduit à 15 images d'inclusion et variantes", None),
     ("rares", "rares_svm.py", "SVM : perte et pondération (validation)", None),
     ("rares", "rares_yolo.py", "YOLO : perte et solutions (validation)", "--reentrainer"),
+    ("rares", "rares_test.py", "évaluation finale sur le test", None),
 ]
 # La partie « rares » réutilise des résultats de la partie « toles » (choix du SVM, seuils, poids complets).
 

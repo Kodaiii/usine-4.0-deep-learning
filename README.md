@@ -84,7 +84,7 @@ chaque lancement.
 |---|---|
 | Pompes | `pompes_test_synthese.csv`, `pompes_test_par_experience.csv`, `pompes_figure_rapport.png` |
 | Tôles | `toles_test_synthese.csv`, `toles_test_par_type.csv`, `toles_test_confusions.png`, `toles_test_erreurs_yolo.png` |
-| Défauts rares | `rares_svm_val.csv`, `rares_yolo_val.csv`, `rares_exemples_collage.png` |
+| Défauts rares | `rares_svm_val.csv`, `rares_yolo_val.csv`, `rares_test_svm.csv`, `rares_test_yolo.csv`, `rares_test_figure.png`, `rares_exemples_collage.png` |
 | Toutes | `durees_pipeline.csv`, la durée de chaque étape |
 
 Les fichiers `*_val.csv` et `*_choix.json` contiennent les résultats sur la validation et les réglages choisis
