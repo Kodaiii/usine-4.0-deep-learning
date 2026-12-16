@@ -12,6 +12,7 @@ puis le coût mensuel estimé avec les mêmes hypothèses que sur la validation.
 
 Lancement : uv run python projet/pompes_test.py   (après pompes_references.py et pompes_autoencodeur.py)
 Sorties : projet/sorties/pompes_test_synthese.csv, pompes_test_par_experience.csv, pompes_test_scores.png
+          (les 17 expériences) et pompes_figure_rapport.png (4 cas représentatifs, pour le rapport)
 """
 
 import json
@@ -58,9 +59,13 @@ def detail_experience(scores, exp, seuil, k):
     demarre = alerte & ~np.concatenate([[False], alerte[:-1]])
     debuts_fa = np.flatnonzero(demarre & (exp.y == 0))
     fin_panne = len(exp.y) - 1 - int(np.argmax(exp.y[::-1])) if exp.debut_panne is not None else -1
+    # Une « détection » n'en est pas vraiment une si l'alarme sonnait déjà juste avant le début de la panne :
+    # elle n'a pas réagi à la panne, elle était simplement allumée (ex. alarme continue depuis le démarrage).
+    deja_en_cours = bool(exp.debut_panne and alerte[exp.debut_panne - 1])
     return {
         "expérience": exp.nom, "série": exp.serie,
         "panne détectée": bool(np.isfinite(delai[0])),
+        "alarme déjà en cours": deja_en_cours,
         "délai (s)": float(delai[0]),
         "fausses alertes": int(fa[0]),
         "dont avant la panne": int((debuts_fa < (exp.debut_panne or 0)).sum()),
@@ -94,6 +99,43 @@ def figure(scores_par_methode, reglages, test, chemin):
     plt.close(fig)
 
 
+# Quatre expériences de test qui illustrent chacune un comportement observé (choisies pour illustrer, après la
+# mesure : ce choix ne change aucun chiffre).
+CAS_RAPPORT = {
+    "other/11": "Vraie détection, mais l'autoencodeur\noscille autour du seuil avant la panne",
+    "other/12": "Fausses alertes au démarrage\n(phase jamais vue en validation)",
+    "other/3": "Alarme de l'autoencodeur allumée en continu\n(régime différent du 1er mars)",
+    "valve1/8": "Panne de vanne invisible :\naucun score ne réagit",
+}
+METHODES_RAPPORT = {"z-score": "tab:orange", "Autoencodeur": "tab:red"}
+
+
+def figure_rapport(scores_par_methode, reglages, test, chemin):
+    """Figure lisible pour le rapport : 4 cas représentatifs, meilleure référence au test (z-score) et autoencodeur."""
+    fig, axes = plt.subplots(2, 2, figsize=(12, 6.5), sharey=True)
+    index = {e.nom: i for i, e in enumerate(test)}
+    reglage = {r["méthode"]: r for r in reglages}
+    for ax, (nom, titre) in zip(axes.flat, CAS_RAPPORT.items()):
+        i, exp = index[nom], test[index[nom]]
+        t = np.arange(len(exp.y))
+        ax.fill_between(t, 0, 1, where=exp.y == 1, color="tab:red", alpha=0.12,
+                        transform=ax.get_xaxis_transform(), label="panne (étiquette)")
+        for methode, couleur in METHODES_RAPPORT.items():
+            r = reglage[methode]
+            ratio = ev.minimum_glissant(scores_par_methode[methode][i], r["k"]) / r["seuil"]
+            ax.plot(t, np.where(np.isfinite(ratio), ratio, np.nan), lw=1.1, color=couleur, label=methode)
+        ax.axhline(1, color="black", lw=0.9, ls="--", label="seuil (alerte au-dessus)")
+        ax.set_yscale("log")
+        ax.set_title(f"{nom} : {titre}", fontsize=10)
+        ax.set_xlabel("temps depuis le début de l'expérience (s)")
+    axes[0, 0].set_ylabel("score / seuil (échelle log)")
+    axes[1, 0].set_ylabel("score / seuil (échelle log)")
+    axes[0, 0].legend(fontsize=8, loc="upper left")
+    fig.tight_layout()
+    fig.savefig(chemin, dpi=150)
+    plt.close(fig)
+
+
 if __name__ == "__main__":
     reglages = reglages_retenus()
     parties, train_norm, norm = ref.donnees_normalisees()
@@ -118,8 +160,11 @@ if __name__ == "__main__":
             "délai médian (s)": float(b["delai_median"][0]),
             "coût mensuel (€)": round(float(b["cout_mensuel"][0])),
         })
-        for sc, exp in zip(scores, test):
-            details.append({"méthode": r["méthode"], **detail_experience(sc, exp, r["seuil"], r["k"])})
+        lignes = [detail_experience(sc, exp, r["seuil"], r["k"]) for sc, exp in zip(scores, test)]
+        # pannes détectées alors que l'alarme sonnait déjà avant : à ne pas compter comme une réussite
+        synthese[-1]["dont alarme déjà en cours"] = sum(l["panne détectée"] and l["alarme déjà en cours"]
+                                                        for l in lignes)
+        details += [{"méthode": r["méthode"], **l} for l in lignes]
 
     synthese = pd.DataFrame(synthese).sort_values("coût mensuel (€)")
     details = pd.DataFrame(details)
@@ -127,10 +172,12 @@ if __name__ == "__main__":
     synthese.to_csv(config.SORTIES / "pompes_test_synthese.csv", index=False)
     details.to_csv(config.SORTIES / "pompes_test_par_experience.csv", index=False)
     figure(scores_par_methode, reglages, test, config.SORTIES / "pompes_test_scores.png")
+    figure_rapport(scores_par_methode, reglages, test, config.SORTIES / "pompes_figure_rapport.png")
 
     with pd.option_context("display.width", 220, "display.max_columns", None, "display.max_rows", None):
         print(f"Coût mensuel sans surveillance : {ev.cout_sans_surveillance():,} €\n")
         print(synthese.to_string(index=False))
         print("\nDétail par expérience :")
         print(details.drop(columns=["série"]).to_string(index=False))
-    print(f"\nFigure : {config.SORTIES / 'pompes_test_scores.png'}")
+    print(f"\nFigures : {config.SORTIES / 'pompes_test_scores.png'}")
+    print(f"          {config.SORTIES / 'pompes_figure_rapport.png'}")
