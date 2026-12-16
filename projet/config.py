@@ -11,9 +11,28 @@ PROJET = Path(__file__).resolve().parent
 RACINE = PROJET.parent
 OUTILS = RACINE / "outils"          # tp_utils.py, fourni par le dépôt du cours
 SORTIES = PROJET / "sorties"         # tableaux et figures produits par le pipeline (non versionné)
+CACHE = PROJET / "cache"             # calculs intermédiaires recalculables (non versionné)
 
 # Graine unique, pour que chaque relance donne les mêmes résultats
 GRAINE = 0
+
+# ---------------------------------------------------------------------------------------------------------------
+# Partie 1 : inspection des tôles (NEU-DET)
+# ---------------------------------------------------------------------------------------------------------------
+
+# Découpage imposé par le cours (tp.decoupage_neu), par type de défaut : 100 test, 20 validation, le reste (180)
+# en entraînement. Ces valeurs sont celles par défaut du cours : ne pas les changer, sinon le découpage change.
+NEU_N_TEST = 100
+NEU_N_VAL = 20
+NEU_N_TRAIN = 180
+
+# Référence sans deep learning : réglages explorés par validation croisée sur l'entraînement
+SVM_DESCRIPTEURS = ("HOG", "LBP", "GLCM", "LBP+GLCM", "HOG+LBP+GLCM")
+SVM_C = (0.1, 1, 10, 100, 1000)
+# gamma du noyau RBF, exprimé en multiple de 1 / (nombre de descripteurs) : 1 correspond au réglage « scale »
+# de scikit-learn sur des descripteurs standardisés ; < 1 = frontière plus lisse, > 1 = plus détaillée
+SVM_GAMMA_RELATIF = (0.01, 0.1, 1, 10)
+SVM_PLIS = 5
 
 # ---------------------------------------------------------------------------------------------------------------
 # Partie 3 : maintenance des pompes (SKAB)
