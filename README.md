@@ -52,9 +52,9 @@ Une seule commande relance tout, des données jusqu'aux résultats sur le test :
 uv run python projet/lancer.py
 ```
 
-**Durée mesurée : _à compléter_ min sur un MacBook (Apple M2, CPU, sans carte graphique).** La commande
+**Durée mesurée : environ 5 min 30 s sur un MacBook (Apple M2, CPU, sans carte graphique).** La commande
 réutilise les modèles entraînés et les réglages issus des recherches longues, qui sont sauvegardés dans le
-dépôt.
+dépôt. La durée de chaque étape est écrite dans `projet/sorties/durees_pipeline.csv`.
 
 Options :
 
