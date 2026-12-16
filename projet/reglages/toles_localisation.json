@@ -1,0 +1,4 @@
+{
+  "params": {"sigma_fond": 40, "k": 1.0, "fermeture": 9, "aire_min": 800},
+  "AP50_tous_types_train": 0.1428
+}

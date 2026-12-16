@@ -12,6 +12,8 @@ RACINE = PROJET.parent
 OUTILS = RACINE / "outils"          # tp_utils.py, fourni par le dépôt du cours
 SORTIES = PROJET / "sorties"         # tableaux et figures produits par le pipeline (non versionné)
 CACHE = PROJET / "cache"             # calculs intermédiaires recalculables (non versionné)
+# Réglages retenus à l'issue des recherches longues (versionnés : le pipeline se relance sans refaire la recherche)
+REGLAGES = PROJET / "reglages"
 
 # Graine unique, pour que chaque relance donne les mêmes résultats
 GRAINE = 0
