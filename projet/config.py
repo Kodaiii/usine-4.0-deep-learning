@@ -1,0 +1,73 @@
+"""Paramètres communs du projet Usine 4.0.
+
+Tous les réglages fixés à la main sont regroupés ici, pour qu'on les retrouve (et qu'on les cite dans le rapport)
+sans fouiller dans le code.
+"""
+
+from pathlib import Path
+
+# Dossiers
+PROJET = Path(__file__).resolve().parent
+RACINE = PROJET.parent
+OUTILS = RACINE / "outils"          # tp_utils.py, fourni par le dépôt du cours
+SORTIES = PROJET / "sorties"         # tableaux et figures produits par le pipeline (non versionné)
+
+# Graine unique, pour que chaque relance donne les mêmes résultats
+GRAINE = 0
+
+# ---------------------------------------------------------------------------------------------------------------
+# Partie 3 : maintenance des pompes (SKAB)
+# ---------------------------------------------------------------------------------------------------------------
+
+# Durée de « calibration » au début de chaque expérience (en secondes, 1 mesure par seconde).
+# Au démarrage d'une expérience, la pompe fonctionne normalement : la panne n'apparaît que vers t = 570 s.
+# Pour les expériences de validation, ces premières secondes servent de données « normales » d'entraînement,
+# et l'évaluation ne commence qu'après elles.
+# 200 s plutôt que 400 s : on laisse ainsi ~370 s de fonctionnement normal à évaluer avant chaque panne,
+# pour mieux mesurer les fausses alertes, tout en gardant du « normal » de mars dans l'entraînement.
+SKAB_N_CALIBRATION = 200
+
+# Fin de l'enregistrement anomaly-free (en secondes) réservée à la validation.
+# C'est un long morceau de fonctionnement normal jamais vu à l'entraînement : il sert à estimer le nombre de
+# fausses alertes par heure, ce que les courts passages normaux des expériences ne permettent pas.
+# Le reste de l'enregistrement (le début, ~2 h) sert à l'entraînement : la coupure respecte l'ordre du temps.
+SKAB_NORMAL_VALIDATION = 35 * 60
+
+# Part des expériences de chaque série (dans l'ordre chronologique) réservée à la validation ;
+# les suivantes forment le test.
+SKAB_PART_VALIDATION = 0.5
+
+# --- Hypothèses de coût (choisies par le groupe, à écrire telles quelles dans le rapport) ---------------------
+# Ce sont des ordres de grandeur plausibles pour une pompe industrielle, pas des chiffres de l'usine : le rapport
+# doit dire que les seuils changent si l'usine donne d'autres coûts (et le pipeline se relance avec eux).
+
+# Panne non anticipée : arrêt non planifié de la ligne, réparation lourde, production perdue.
+SKAB_COUT_PANNE_NON_DETECTEE = 30_000   # €
+# Panne détectée dès son début : intervention planifiée, réparation légère.
+SKAB_COUT_PANNE_DETECTEE = 3_000        # €
+# Délai au-delà duquel détecter ne sert plus à rien (le mal est fait). Entre 0 et ce délai, le coût d'une panne
+# passe linéairement de SKAB_COUT_PANNE_DETECTEE à SKAB_COUT_PANNE_NON_DETECTEE : plus on alerte tard, plus ça coûte.
+SKAB_DELAI_MAX = 300                    # secondes
+# Fausse alerte : un technicien se déplace et vérifie la pompe pour rien (~1 h de travail, arrêt de contrôle).
+SKAB_COUT_FAUSSE_ALERTE = 200           # €
+
+# Fréquence des pannes en exploitation. Sur SKAB les pannes sont provoquées (une par expérience de 20 min) :
+# on ne peut donc pas en déduire leur fréquence réelle. On raisonne sur un mois de fonctionnement continu.
+SKAB_PANNES_PAR_MOIS = 2
+SKAB_HEURES_PAR_MOIS = 720
+
+# --- Réglages explorés pour les méthodes (choisis sur la validation uniquement) -------------------------------
+SKAB_TAILLES_FENETRE = (30, 60, 120)     # secondes de passé regardées pour donner un score à l'instant t
+SKAB_PERSISTANCES = (1, 5, 15, 30)       # l'alerte ne part que si le score dépasse le seuil k secondes d'affilée
+SKAB_PAS_ENTRAINEMENT = 2                # pas entre deux fenêtres d'entraînement (elles se recouvrent déjà)
+
+# Autoencodeur (deep learning)
+SKAB_AE_CANAUX_LATENTS = (4, 16)         # taille du goulot d'étranglement, réglée sur la validation
+SKAB_AE_EPOQUES = 40
+SKAB_AE_LR = 1e-3
+SKAB_AE_TAILLE_LOT = 64
+# Part des fenêtres d'entraînement mise de côté pour arrêter l'apprentissage au bon moment (prise à la fin de
+# chaque segment, dans l'ordre du temps). Ce sont des données normales d'entraînement, pas la validation SKAB.
+SKAB_AE_PART_ARRET = 0.15
+# Poids du modèle retenu (versionnés : le pipeline doit pouvoir se relancer sans réentraîner)
+POIDS = PROJET / "poids"
