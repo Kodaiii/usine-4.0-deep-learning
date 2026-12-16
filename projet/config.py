@@ -75,6 +75,22 @@ TOLES_IOU_COUT = 0.3
 TOLES_MAX_FAUSSES_ALERTES_PAR_TOLE = 1.0
 
 # ---------------------------------------------------------------------------------------------------------------
+# Partie 2 : défauts rares
+# ---------------------------------------------------------------------------------------------------------------
+
+# Type rendu rare : inclusion. Défaut grave (2 000 € s'il est manqué), bien détecté avec toutes les données
+# (AP@0.5 = 0,82 au test) : on verra nettement ce qu'on perd et ce qu'on regagne.
+RARE_TYPE = "inclusion"
+RARE_N_IMAGES = 15          # images de ce type gardées dans l'entraînement (validation et test inchangés)
+# Solution 1 : répétition. Les 15 images sont répétées pour retrouver ~180 images (comme les autres types) ;
+# les augmentations aléatoires d'Ultralytics font que les copies ne sont jamais vues deux fois à l'identique.
+RARE_REPETITION = 12
+# Solution 2 : copier-coller. Des inclusions découpées dans les 15 images sont collées sur d'autres tôles de
+# l'entraînement ; chaque image synthétique reçoit de 1 à RARE_COLLAGES_MAX inclusions.
+RARE_N_IMAGES_COLLAGE = 165
+RARE_COLLAGES_MAX = 3
+
+# ---------------------------------------------------------------------------------------------------------------
 # Partie 3 : maintenance des pompes (SKAB)
 # ---------------------------------------------------------------------------------------------------------------
 

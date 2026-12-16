@@ -1,0 +1,34 @@
+{
+  "complet": {
+    "crazing": 0.08,
+    "inclusion": 0.13,
+    "patches": 0.31,
+    "pitted_surface": 0.13,
+    "rolled-in_scale": 0.07,
+    "scratches": 0.12
+  },
+  "reduit": {
+    "crazing": 0.1,
+    "inclusion": 0.11,
+    "patches": 0.06,
+    "pitted_surface": 0.2,
+    "rolled-in_scale": 0.11,
+    "scratches": 0.16
+  },
+  "repetition": {
+    "crazing": 0.09,
+    "inclusion": 0.07,
+    "patches": 0.23,
+    "pitted_surface": 0.31,
+    "rolled-in_scale": 0.09,
+    "scratches": 0.14
+  },
+  "copier_coller": {
+    "crazing": 0.07,
+    "inclusion": 0.12,
+    "patches": 0.17,
+    "pitted_surface": 0.19,
+    "rolled-in_scale": 0.07,
+    "scratches": 0.36
+  }
+}

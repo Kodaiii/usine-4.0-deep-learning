@@ -58,26 +58,31 @@ def preparer_jeu():
     return fichier
 
 
-def entrainer(fichier_config, epoques=config.YOLO_EPOQUES):
-    """Fine-tuning de YOLOv8n pré-entraîné ; copie les poids de la meilleure époque (sur la validation)."""
+def entrainer(fichier_config, epoques=config.YOLO_EPOQUES, nom="neu", poids=POIDS_YOLO,
+              historique=config.REGLAGES / "toles_yolo_historique.csv"):
+    """Fine-tuning de YOLOv8n pré-entraîné ; copie les poids de la meilleure époque (sur la validation).
+
+    Les mêmes réglages servent à toutes les variantes (tôles, défauts rares) : seules les données changent.
+    """
     modele = tp.charger_yolo("yolov8n.pt")       # poids officiels COCO, téléchargés une fois dans modeles/
     dossier = config.CACHE / "yolo_runs"
     debut = time.perf_counter()
     modele.train(data=str(fichier_config), epochs=epoques, patience=config.YOLO_PATIENCE,
                  imgsz=config.YOLO_TAILLE, batch=config.YOLO_LOT, flipud=config.YOLO_RETOURNEMENT_VERTICAL,
                  device="cpu", workers=0, amp=False, seed=config.GRAINE, deterministic=True,
-                 project=str(dossier), name="neu", exist_ok=True, plots=False, verbose=False)
+                 project=str(dossier), name=nom, exist_ok=True, plots=False, verbose=False)
     duree = time.perf_counter() - debut
     config.POIDS.mkdir(parents=True, exist_ok=True)
-    shutil.copy(dossier / "neu" / "weights" / "best.pt", POIDS_YOLO)
-    shutil.copy(dossier / "neu" / "results.csv", config.REGLAGES / "toles_yolo_historique.csv")
-    print(f"Entraînement terminé en {duree / 60:.1f} min ; poids copiés dans {POIDS_YOLO}")
+    config.REGLAGES.mkdir(parents=True, exist_ok=True)
+    shutil.copy(dossier / nom / "weights" / "best.pt", poids)
+    shutil.copy(dossier / nom / "results.csv", historique)
+    print(f"Entraînement terminé en {duree / 60:.1f} min ; poids copiés dans {poids}")
     return duree
 
 
-def charger():
+def charger(poids=POIDS_YOLO):
     from ultralytics import YOLO
-    return YOLO(str(POIDS_YOLO))
+    return YOLO(str(poids))
 
 
 def predire(modele, chemins):
