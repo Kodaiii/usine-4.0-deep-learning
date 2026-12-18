@@ -8,7 +8,8 @@ Trois méthodes classiques, chacune réglée sérieusement sur la VALIDATION (le
   la PCA reconstruit mal sort de ce fonctionnement (score = erreur de reconstruction) ;
 - Isolation Forest : des arbres aléatoires isolent les fenêtres ; une fenêtre rare s'isole en peu de coupures.
 
-Pour chaque méthode, on explore : ses hyperparamètres, la taille de fenêtre W, la persistance k et le seuil.
+Pour chaque méthode, on explore : ses hyperparamètres, la taille de fenêtre W, la persistance k, la recalibration
+au démarrage (config.SKAB_RECALIBRATION) et le seuil.
 On garde la combinaison de coût mensuel minimal sur la validation.
 
 Lancement : uv run python -m projet.pompes.references
@@ -92,21 +93,34 @@ METHODES = {
 # Réglage sur la validation
 # ---------------------------------------------------------------------------------------------------------------
 
-def donnees_normalisees():
-    """Charge SKAB, découpe, et normalise avec les statistiques de l'entraînement seul."""
+def donnees_normalisees(recalibration=False):
+    """Charge SKAB, découpe, et normalise avec les statistiques de l'entraînement seul.
+
+    Renvoie (parties, train_norm, preparer) : preparer(exp) donne les mesures normalisées d'un enregistrement.
+    Avec recalibration, chaque segment d'entraînement et chaque enregistrement évalué est en plus recentré sur ses
+    premières secondes (la calibration : exp.debut_eval secondes, jamais évaluées).
+    """
     normal, experiences = pompes.charger_experiences()
     parties = pompes.decouper(normal, experiences)
     moyenne, ecart_type = pompes.statistiques_normalisation(parties["train"])
     norm = lambda X: (X - moyenne) / ecart_type
     train_norm = [norm(s) for s in parties["train"]]
-    return parties, train_norm, norm
+    if not recalibration:
+        return parties, train_norm, lambda e: norm(e.X)
+    train_norm = [pompes.recalibrer(s, config.SKAB_N_CALIBRATION) for s in train_norm]
+    return parties, train_norm, lambda e: pompes.recalibrer(norm(e.X), e.debut_eval)
 
 
 def regler_sur_validation():
-    parties, train_norm, norm = donnees_normalisees()
-    val = parties["val"]
-    val_norm = [norm(e.X) for e in val]
+    lignes = []
+    for recal in config.SKAB_RECALIBRATION:
+        parties, train_norm, preparer = donnees_normalisees(recal)
+        lignes += regler_methodes(parties["val"], train_norm, preparer, recal)
+    return pd.DataFrame(lignes), parties
 
+
+def regler_methodes(val, train_norm, preparer, recal):
+    val_norm = [preparer(e) for e in val]
     lignes = []
     for nom, (fabrique, grille) in METHODES.items():
         for hyper in grille:
@@ -119,7 +133,8 @@ def regler_sur_validation():
                     b = ev.bilan(scores, val, seuils, k)
                     j = int(np.argmin(b["cout_mensuel"]))          # meilleur seuil pour ce réglage
                     lignes.append({
-                        "méthode": nom, "hyperparamètres": json.dumps(hyper), "W": W, "k": k,
+                        "méthode": nom, "recalibration": recal, "hyperparamètres": json.dumps(hyper),
+                        "W": W, "k": k,
                         "seuil": float(seuils[j]),
                         "fausses alertes": int(b["fausses_alertes"][j]),
                         "FA / heure": round(float(b["fa_par_heure"][j]), 3),
@@ -127,8 +142,9 @@ def regler_sur_validation():
                         "délai médian (s)": float(b["delai_median"][j]),
                         "coût mensuel (€)": round(float(b["cout_mensuel"][j])),
                     })
-                print(f"  {nom:17s} {json.dumps(hyper):22s} W = {W:3d}  ({time.perf_counter() - debut:.1f} s)")
-    return pd.DataFrame(lignes), parties
+                print(f"  {nom:17s} {json.dumps(hyper):22s} W = {W:3d}  recalibration = {recal!s:5s}  "
+                      f"({time.perf_counter() - debut:.1f} s)")
+    return lignes
 
 
 if __name__ == "__main__":

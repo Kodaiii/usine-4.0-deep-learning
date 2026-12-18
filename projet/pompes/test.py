@@ -45,7 +45,7 @@ def construire_scoreur(reglage, train_norm):
     """Reconstruit la méthode retenue, entraînée sur les mêmes données d'entraînement qu'en validation."""
     W, hyper = reglage["W"], json.loads(reglage["hyperparamètres"])
     if reglage["méthode"] == "Autoencodeur":
-        modele = ae.charger_ou_entrainer(train_norm, W, hyper["latent"])
+        modele = ae.charger_ou_entrainer(train_norm, W, hyper["latent"], reglage["recalibration"])
         return lambda X: ae.scorer(modele, X, W)
     fabrique, _ = ref.METHODES[reglage["méthode"]]
     return fabrique(train_norm, W, **hyper)
@@ -102,16 +102,17 @@ def figure(scores_par_methode, reglages, test, chemin):
 # Quatre expériences de test qui illustrent chacune un comportement observé (choisies pour illustrer, après la
 # mesure : ce choix ne change aucun chiffre).
 CAS_RAPPORT = {
-    "other/11": "Vraie détection, mais l'autoencodeur\noscille autour du seuil avant la panne",
-    "other/12": "Fausses alertes au démarrage\n(phase jamais vue en validation)",
-    "other/3": "Alarme de l'autoencodeur allumée en continu\n(régime différent du 1er mars)",
+    "other/11": "Vraie détection : les deux scores franchissent\nle seuil ~75 s après le début de la panne",
+    "other/12": "Alarme allumée dès t ≈ 170 s, avant la panne :\nla « détection » ne compte pas",
+    "other/3": "Panne non détectée : malgré la recalibration,\nles scores restent sous le seuil",
     "valve1/8": "Panne de vanne invisible :\naucun score ne réagit",
 }
-METHODES_RAPPORT = {"z-score": "tab:orange", "Autoencodeur": "tab:red"}
+# meilleure référence sur la validation (PCA recalibrée) et autoencodeur
+METHODES_RAPPORT = {"PCA": "tab:blue", "Autoencodeur": "tab:red"}
 
 
 def figure_rapport(scores_par_methode, reglages, test, chemin):
-    """Figure lisible pour le rapport : 4 cas représentatifs, meilleure référence au test (z-score) et autoencodeur."""
+    """Figure lisible pour le rapport : 4 cas représentatifs, meilleure référence sur la validation (PCA) et autoencodeur."""
     fig, axes = plt.subplots(2, 2, figsize=(12, 6.5), sharey=True)
     index = {e.nom: i for i, e in enumerate(test)}
     reglage = {r["méthode"]: r for r in reglages}
@@ -120,6 +121,7 @@ def figure_rapport(scores_par_methode, reglages, test, chemin):
         t = np.arange(len(exp.y))
         ax.fill_between(t, 0, 1, where=exp.y == 1, color="tab:red", alpha=0.12,
                         transform=ax.get_xaxis_transform(), label="panne (étiquette)")
+        ax.axvspan(0, exp.debut_eval, color="grey", alpha=0.15, label="calibration (non évaluée)")
         for methode, couleur in METHODES_RAPPORT.items():
             r = reglage[methode]
             ratio = ev.minimum_glissant(scores_par_methode[methode][i], r["k"]) / r["seuil"]
@@ -138,9 +140,9 @@ def figure_rapport(scores_par_methode, reglages, test, chemin):
 
 if __name__ == "__main__":
     reglages = reglages_retenus()
-    parties, train_norm, norm = ref.donnees_normalisees()
-    test = parties["test"]
-    test_norm = [norm(e.X) for e in test]
+    # chaque méthode est relancée avec la préparation (recalibrée ou non) retenue pour elle sur la validation
+    donnees = {recal: ref.donnees_normalisees(recal) for recal in config.SKAB_RECALIBRATION}
+    test = donnees[False][0]["test"]
     heures = sum(e.secondes_normales_evaluees for e in test) / 3600
     n_pannes = sum(e.debut_panne is not None for e in test)
     print(f"TEST : {len(test)} expériences, {n_pannes} pannes, {heures:.1f} h de fonctionnement normal")
@@ -148,12 +150,13 @@ if __name__ == "__main__":
 
     synthese, details, scores_par_methode = [], [], {}
     for r in reglages:
+        _, train_norm, preparer = donnees[r["recalibration"]]
         scoreur = construire_scoreur(r, train_norm)
-        scores = [scoreur(X) for X in test_norm]
+        scores = [scoreur(preparer(e)) for e in test]
         scores_par_methode[r["méthode"]] = scores
         b = ev.bilan(scores, test, np.array([r["seuil"]]), r["k"])
         synthese.append({
-            "méthode": r["méthode"], "W": r["W"], "k": r["k"],
+            "méthode": r["méthode"], "recalibration": r["recalibration"], "W": r["W"], "k": r["k"],
             "fausses alertes": int(b["fausses_alertes"][0]),
             "FA / heure": round(float(b["fa_par_heure"][0]), 2),
             "pannes détectées": f"{int(round(b['taux_detection'][0] * n_pannes))}/{n_pannes}",

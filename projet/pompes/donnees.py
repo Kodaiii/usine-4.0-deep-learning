@@ -24,7 +24,9 @@ Choix du découpage (à justifier dans le rapport) :
   fonctionnement normal chacune : sans ce long morceau sans panne, on ne pourrait pas estimer correctement
   le nombre de fausses alertes par heure, qui décide du seuil ;
 - sur une expérience de validation, l'évaluation commence après la calibration, pour ne jamais évaluer un modèle
-  sur des points qu'il a vus à l'entraînement. Les expériences de test sont évaluées en entier.
+  sur des points qu'il a vus à l'entraînement. Sur le test aussi, l'évaluation commence après les mêmes premières
+  secondes (qui ne servent pas à l'entraînement) : elles servent à la recalibration au démarrage, et toutes les
+  méthodes, recalibrées ou non, sont ainsi mesurées sur les mêmes secondes.
 """
 
 import os
@@ -121,6 +123,7 @@ def decouper(normal, experiences, part_validation=config.SKAB_PART_VALIDATION,
         X=X_normal[coupure:],
         y=np.zeros(n_normal_validation, dtype=int),
         partie="val",
+        debut_eval=n_calibration,  # comme une expérience : ses premières secondes servent à la recalibration
     )]
     test = []
 
@@ -130,17 +133,16 @@ def decouper(normal, experiences, part_validation=config.SKAB_PART_VALIDATION,
         # au moins une expérience de chaque côté dès qu'une série en compte deux
         n_val = max(1, round(part_validation * len(membres))) if len(membres) > 1 else 0
         for k, e in enumerate(membres):
+            # La calibration s'arrête au plus tard au début de la panne : on ne veut jamais de point anormal
+            # dans les secondes « normales » (cas de other/1, dont la panne commence à t = 104 s).
+            e.debut_eval = min(n_calibration, e.debut_panne)
             if k < n_val:
                 e.partie = "val"
-                # La calibration s'arrête au plus tard au début de la panne : on ne veut jamais de point anormal
-                # dans les données d'entraînement « normales » (cas de other/1, dont la panne commence à t = 104 s).
-                e.debut_eval = min(n_calibration, e.debut_panne)
                 if e.debut_eval > 0:
                     train.append(e.X[:e.debut_eval])
                 val.append(e)
             else:
-                e.partie = "test"
-                e.debut_eval = 0
+                e.partie = "test"   # sa calibration n'entre pas dans l'entraînement : elle n'est simplement pas évaluée
                 test.append(e)
 
     return {"train": train, "val": val, "test": test}
@@ -155,6 +157,11 @@ def statistiques_normalisation(segments):
     moyenne = tout.mean(axis=0)
     ecart_type = tout.std(axis=0) + 1e-8  # évite une division par zéro si un capteur est constant
     return moyenne, ecart_type
+
+
+def recalibrer(X_norm, n):
+    """Recentre un enregistrement normalisé sur la moyenne de ses n premières secondes (supposées normales)."""
+    return X_norm - X_norm[:n].mean(axis=0)
 
 
 def resume(parties):

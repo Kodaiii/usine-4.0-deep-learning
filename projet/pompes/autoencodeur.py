@@ -14,7 +14,7 @@ mêmes fenêtres, même persistance k, même choix du seuil par le coût mensuel
 Lancement : uv run python -m projet.pompes.autoencodeur          (réutilise les poids s'ils existent)
             uv run python -m projet.pompes.autoencodeur --reentrainer
 Sorties : projet/sorties/pompes_autoencodeur_val.csv, pompes_autoencodeur_choix.json, pompes_comparaison_val.csv
-Poids :   projet/poids/pompes_ae_W{W}_L{latent}.pt
+Poids :   projet/poids/pompes_ae_W{W}_L{latent}.pt (et _recal.pt pour la version recalibrée au démarrage)
 """
 
 import argparse
@@ -122,13 +122,15 @@ def entrainer(segments_norm, W, latent, verbeux=True):
     return modele.eval()
 
 
-def chemin_poids(W, latent):
-    return config.POIDS / f"pompes_ae_W{W}_L{latent}.pt"
+def chemin_poids(W, latent, recalibration=False):
+    return config.POIDS / f"pompes_ae_W{W}_L{latent}{'_recal' if recalibration else ''}.pt"
 
 
-def charger_ou_entrainer(segments_norm, W, latent, reentrainer=False):
-    """Recharge les poids sauvegardés s'ils existent (relance rapide), sinon entraîne et sauvegarde."""
-    chemin = chemin_poids(W, latent)
+def charger_ou_entrainer(segments_norm, W, latent, recalibration=False, reentrainer=False):
+    """Recharge les poids sauvegardés s'ils existent (relance rapide), sinon entraîne et sauvegarde.
+
+    recalibration ne sert qu'à nommer les poids : segments_norm doit déjà avoir été préparé de la même façon."""
+    chemin = chemin_poids(W, latent, recalibration)
     if chemin.exists() and not reentrainer:
         modele = AutoencodeurConv(latent=latent)
         modele.load_state_dict(torch.load(chemin, map_location=APPAREIL, weights_only=True))
@@ -151,23 +153,29 @@ def scorer(modele, X_norm, W):
 
 
 def regler_sur_validation(reentrainer=False):
-    parties, train_norm, norm = ref.donnees_normalisees()
-    val = parties["val"]
-    val_norm = [norm(e.X) for e in val]
+    lignes = []
+    for recal in config.SKAB_RECALIBRATION:
+        parties, train_norm, preparer = ref.donnees_normalisees(recal)
+        lignes += regler_ae(parties["val"], train_norm, preparer, recal, reentrainer)
+    return pd.DataFrame(lignes)
 
+
+def regler_ae(val, train_norm, preparer, recal, reentrainer):
+    val_norm = [preparer(e) for e in val]
     lignes = []
     for W in config.SKAB_TAILLES_FENETRE:
         for latent in config.SKAB_AE_CANAUX_LATENTS:
             debut = time.perf_counter()
-            print(f"  autoencodeur W = {W:3d}, latent = {latent:2d}")
-            modele = charger_ou_entrainer(train_norm, W, latent, reentrainer)
+            print(f"  autoencodeur W = {W:3d}, latent = {latent:2d}, recalibration = {recal}")
+            modele = charger_ou_entrainer(train_norm, W, latent, recal, reentrainer)
             scores = [scorer(modele, X, W) for X in val_norm]
             seuils = ev.seuils_candidats(scores, val)
             for k in config.SKAB_PERSISTANCES:
                 b = ev.bilan(scores, val, seuils, k)
                 j = int(np.argmin(b["cout_mensuel"]))
                 lignes.append({
-                    "méthode": "Autoencodeur", "hyperparamètres": json.dumps({"latent": latent}), "W": W, "k": k,
+                    "méthode": "Autoencodeur", "recalibration": recal,
+                    "hyperparamètres": json.dumps({"latent": latent}), "W": W, "k": k,
                     "seuil": float(seuils[j]),
                     "fausses alertes": int(b["fausses_alertes"][j]),
                     "FA / heure": round(float(b["fa_par_heure"][j]), 3),
@@ -176,7 +184,7 @@ def regler_sur_validation(reentrainer=False):
                     "coût mensuel (€)": round(float(b["cout_mensuel"][j])),
                 })
             print(f"    ({time.perf_counter() - debut:.1f} s)")
-    return pd.DataFrame(lignes)
+    return lignes
 
 
 if __name__ == "__main__":

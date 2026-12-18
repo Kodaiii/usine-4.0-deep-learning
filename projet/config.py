@@ -89,6 +89,11 @@ RARE_REPETITION = 12
 # l'entraînement ; chaque image synthétique reçoit de 1 à RARE_COLLAGES_MAX inclusions.
 RARE_N_IMAGES_COLLAGE = 165
 RARE_COLLAGES_MAX = 3
+# Solution 3 : affinage équilibré (fine-tuning en deux temps, comme en détection « few-shot »). On repart du modèle
+# « réduit », on gèle le backbone (il a appris des textures de tôle générales) et on n'affine que la tête sur un
+# petit jeu équilibré : RARE_N_IMAGES images de CHAQUE type. Les inclusions y pèsent autant que les autres types.
+RARE_AFFINAGE_EPOQUES = 30
+RARE_AFFINAGE_GELE = 10     # les 10 premiers blocs de YOLOv8n forment le backbone
 
 # ---------------------------------------------------------------------------------------------------------------
 # Partie 3 : maintenance des pompes (SKAB)
@@ -135,6 +140,10 @@ SKAB_HEURES_PAR_MOIS = 720
 SKAB_TAILLES_FENETRE = (30, 60, 120)     # secondes de passé regardées pour donner un score à l'instant t
 SKAB_PERSISTANCES = (1, 5, 15, 30)       # l'alerte ne part que si le score dépasse le seuil k secondes d'affilée
 SKAB_PAS_ENTRAINEMENT = 2                # pas entre deux fenêtres d'entraînement (elles se recouvrent déjà)
+# Recalibration au démarrage : chaque enregistrement est recentré sur la moyenne de ses SKAB_N_CALIBRATION
+# premières secondes, pour absorber le « normal » qui change d'un jour à l'autre. Une pompe réelle démarre aussi en
+# fonctionnement normal : on peut faire de même en exploitation. Essayée avec et sans, choisie sur la validation.
+SKAB_RECALIBRATION = (False, True)
 
 # Autoencodeur (deep learning)
 SKAB_AE_CANAUX_LATENTS = (4, 16)         # taille du goulot d'étranglement, réglée sur la validation
