@@ -36,6 +36,7 @@ ETAPES = [
     ("toles", "toles.yolo", "détecteur YOLOv8n", "--reentrainer"),
     ("toles", "toles.seuils", "seuils par type choisis par les coûts (validation)", None),
     ("toles", "toles.test", "évaluation finale sur le test", None),
+    ("toles", "toles.robustesse", "robustesse au flou, à l'éclairage et au bruit (test, réglages figés)", None),
     ("rares", "rares.donnees", "jeu réduit à 15 images d'inclusion et variantes", None),
     ("rares", "rares.svm", "SVM : perte et pondération (validation)", None),
     ("rares", "rares.yolo", "YOLO : perte et solutions (validation)", "--reentrainer"),
