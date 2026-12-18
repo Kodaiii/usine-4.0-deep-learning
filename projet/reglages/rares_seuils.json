@@ -30,5 +30,13 @@
     "pitted_surface": 0.19,
     "rolled-in_scale": 0.07,
     "scratches": 0.36
+  },
+  "affinage": {
+    "crazing": 0.11,
+    "inclusion": 0.09,
+    "patches": 0.06,
+    "pitted_surface": 0.2,
+    "rolled-in_scale": 0.11,
+    "scratches": 0.15
   }
 }

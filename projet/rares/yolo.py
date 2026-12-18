@@ -4,7 +4,8 @@ Variantes (données construites par rares/donnees.py, réglages d'entraînement 
 - « complet » : le modèle de la partie 1 (180 images d'inclusion), pour référence ;
 - « réduit » : 15 images d'inclusion, sans rien faire : mesure la PERTE ;
 - « répétition » : 15 images répétées 12 fois ;
-- « copier-coller » : 165 images synthétiques avec des inclusions collées.
+- « copier-coller » : 165 images synthétiques avec des inclusions collées ;
+- « affinage » : le modèle « réduit », backbone gelé, affiné sur 15 images de chaque type.
 Pour chacune, les seuils par type sont choisis par les coûts sur la validation (même procédure que la partie 1).
 Réajuster le seuil des inclusions est donc inclus dans chaque variante ; on montre aussi le modèle réduit avec
 les seuils de la partie 1, pour isoler l'effet de ce réajustement.
@@ -28,7 +29,8 @@ from projet.toles import evaluation as ev
 from projet.toles import seuils as se
 from projet.toles import yolo
 
-VARIANTES = ("reduit", "repetition", "copier_coller")
+# « affinage » vient après « reduit » : il repart de ses poids
+VARIANTES = ("reduit", "repetition", "copier_coller", "affinage")
 
 
 def poids(variante):
@@ -39,8 +41,10 @@ def entrainer_manquantes(reentrainer=False):
     for v, fichier in rares.preparer_variantes().items():
         if reentrainer or not poids(v).exists():
             print(f"=== Entraînement de la variante {v} ===", flush=True)
+            affinage = ({"depart": poids("reduit"), "gele": config.RARE_AFFINAGE_GELE,
+                         "epoques": config.RARE_AFFINAGE_EPOQUES} if v == "affinage" else {})
             yolo.entrainer(fichier, nom=f"rares_{v}", poids=poids(v),
-                           historique=config.REGLAGES / f"rares_yolo_historique_{v}.csv")
+                           historique=config.REGLAGES / f"rares_yolo_historique_{v}.csv", **affinage)
 
 
 def ligne_bilan(nom, preds, verites, images, seuils):

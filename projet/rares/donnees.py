@@ -14,7 +14,9 @@ Variantes de données pour YOLO (les réglages d'entraînement sont exactement c
   font que les copies ne sont jamais identiques) : le défaut rare pèse autant que les autres dans l'apprentissage ;
 - « copier-coller » : de nouvelles images synthétiques, obtenues en collant des inclusions découpées dans les
   15 images sur d'autres tôles de l'entraînement. Le modèle voit des inclusions sur des fonds variés, et à des
-  positions nouvelles.
+  positions nouvelles ;
+- « affinage » : 15 images de chaque type (dont les 15 inclusions), pour affiner le modèle « réduit » en deux
+  temps (voir config.RARE_AFFINAGE_*).
 
 Lancement (vérification et création des jeux) : uv run python -m projet.rares.donnees
 """
@@ -112,18 +114,37 @@ def coller(fond, boites_fond, morceaux, rng, essais=50):
     return rgb, boites
 
 
+def jeu_equilibre():
+    """Noms des images d'entraînement de l'affinage : RARE_N_IMAGES de chaque type, tirées dans le jeu réduit
+    (pour les inclusions : les 15 images gardées)."""
+    ch, y = toles.charger_decoupage()["train"]
+    gardees, _, rares = selection()
+    gardees = set(gardees)
+    rng = np.random.default_rng(config.GRAINE)
+    noms = {c.stem for c in rares}
+    for t in range(len(toles.CLASSES)):
+        if t != I_RARE:
+            du_type = [c for c, yt in zip(ch, y) if yt == t and c in gardees]
+            noms |= {c.stem for c in rng.permutation(du_type)[:config.RARE_N_IMAGES]}
+    return noms
+
+
 def preparer_variantes():
-    """Crée (une fois) les jeux YOLO des trois variantes ; renvoie {variante : fichier de configuration}."""
+    """Crée (une fois) les jeux YOLO des variantes ; renvoie {variante : fichier de configuration}."""
     gardees, _, rares = selection()
     parties = decoupage_reduit()
+    equilibre = jeu_equilibre()
     configs = {}
-    for variante in ("reduit", "repetition", "copier_coller"):
+    for variante in ("reduit", "repetition", "copier_coller", "affinage"):
         cible = config.CACHE / f"rares_yolo_{variante}"
         fichier = cible / "config.yaml"
         if not fichier.exists():
             if cible.exists():
                 shutil.rmtree(cible)
-            fichier = tp.voc_vers_yolo(config.RACINE / "donnees" / "NEU", cible, toles.CLASSES, parties=parties)
+            parties_v = parties
+            if variante == "affinage":   # entraînement restreint au jeu équilibré ; validation et test inchangés
+                parties_v = {n: p for n, p in parties.items() if p != "train" or n in equilibre}
+            fichier = tp.voc_vers_yolo(config.RACINE / "donnees" / "NEU", cible, toles.CLASSES, parties=parties_v)
             rng = np.random.default_rng(config.GRAINE)
             if variante == "repetition":
                 for c in rares:

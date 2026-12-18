@@ -36,7 +36,7 @@ from projet.toles import test as tt
 from projet.toles import yolo
 
 NOMS_YOLO = {"complet": "complet (partie 1)", "reduit": "réduit, seuils re-réglés", "repetition": "répétition x12",
-             "copier_coller": "copier-coller"}
+             "copier_coller": "copier-coller", "affinage": "affinage équilibré"}
 
 
 def svm_test(parties):
@@ -98,7 +98,7 @@ def figure(t_svm, t_yolo, chemin):
     axes[0].set_ylim(0, 1.05)
     axes[0].set_title("SVM : images d'inclusion reconnues (test)")
     trouvees = [int(x.split("/")[0]) / int(x.split("/")[1]) for x in t_yolo["inclusions trouvées"]]
-    couleurs = ["grey", "tab:red", "tab:orange", "tab:purple", "tab:blue"]
+    couleurs = ["grey", "tab:red", "tab:orange", "tab:purple", "tab:blue", "tab:green"]
     axes[1].bar(t_yolo["variante"], trouvees, color=couleurs)
     axes[1].set_ylim(0, 1.05)
     axes[1].set_title("YOLOv8n : inclusions trouvées (test)")

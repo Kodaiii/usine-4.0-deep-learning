@@ -59,17 +59,18 @@ def preparer_jeu():
 
 
 def entrainer(fichier_config, epoques=config.YOLO_EPOQUES, nom="neu", poids=POIDS_YOLO,
-              historique=config.REGLAGES / "toles_yolo_historique.csv"):
+              historique=config.REGLAGES / "toles_yolo_historique.csv", depart="yolov8n.pt", gele=None):
     """Fine-tuning de YOLOv8n pré-entraîné ; copie les poids de la meilleure époque (sur la validation).
 
     Les mêmes réglages servent à toutes les variantes (tôles, défauts rares) : seules les données changent.
+    depart et gele ne servent qu'à l'affinage des défauts rares (repartir d'un modèle déjà entraîné, backbone gelé).
     """
-    modele = tp.charger_yolo("yolov8n.pt")       # poids officiels COCO, téléchargés une fois dans modeles/
+    modele = tp.charger_yolo(str(depart))        # par défaut, poids officiels COCO, téléchargés dans modeles/
     dossier = config.CACHE / "yolo_runs"
     debut = time.perf_counter()
     modele.train(data=str(fichier_config), epochs=epoques, patience=config.YOLO_PATIENCE,
                  imgsz=config.YOLO_TAILLE, batch=config.YOLO_LOT, flipud=config.YOLO_RETOURNEMENT_VERTICAL,
-                 device="cpu", workers=0, amp=False, seed=config.GRAINE, deterministic=True,
+                 freeze=gele, device="cpu", workers=0, amp=False, seed=config.GRAINE, deterministic=True,
                  project=str(dossier), name=nom, exist_ok=True, plots=False, verbose=False)
     duree = time.perf_counter() - debut
     config.POIDS.mkdir(parents=True, exist_ok=True)
