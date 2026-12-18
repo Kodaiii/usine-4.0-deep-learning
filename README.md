@@ -95,6 +95,7 @@ dessus. Les fichiers `*_test_*` contiennent les mesures finales sur le test.
 ```
 README.md                 ce fichier
 projet/                   le projet
+    SUJET.md              le sujet donné par l'enseignant
     lancer.py             la commande unique
     config.py             tous les réglages et les hypothèses de coût, commentés
     pompes*.py            partie 3 : pompes (SKAB)
@@ -105,9 +106,9 @@ projet/                   le projet
     sorties/              résultats (non versionné)
     cache/                calculs intermédiaires recalculables (non versionné)
     rapport.pdf           le rapport
-adam_amri/                les TD d'Adam (.py et __marimo__/*.html)
-aurelien_le_fichoux/      les TD d'Aurélien
-outils/, pyproject.toml, uv.lock, tp*.py, cours/ ...   viennent du dépôt du cours (non modifiés)
+outils/tp_utils.py        fonctions communes fournies par le cours (SKAB, NEU-DET, YOLO)
+pyproject.toml, uv.lock   environnement uv, fourni par le cours
+donnees/                  NEU-DET et SKAB (non versionné, voir Installation)
 ```
 
 ## Reproductibilité
