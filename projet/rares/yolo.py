@@ -1,6 +1,6 @@
 """Partie 2 : défauts rares avec YOLOv8n. Entraînement des variantes et mesure sur la VALIDATION.
 
-Variantes (données construites par rares.py, réglages d'entraînement identiques à la partie 1) :
+Variantes (données construites par rares/donnees.py, réglages d'entraînement identiques à la partie 1) :
 - « complet » : le modèle de la partie 1 (180 images d'inclusion), pour référence ;
 - « réduit » : 15 images d'inclusion, sans rien faire : mesure la PERTE ;
 - « répétition » : 15 images répétées 12 fois ;
@@ -9,8 +9,8 @@ Pour chacune, les seuils par type sont choisis par les coûts sur la validation 
 Réajuster le seuil des inclusions est donc inclus dans chaque variante ; on montre aussi le modèle réduit avec
 les seuils de la partie 1, pour isoler l'effet de ce réajustement.
 
-Lancement : uv run python projet/rares_yolo.py                (entraîne les variantes manquantes, puis mesure)
-            uv run python projet/rares_yolo.py --entrainer-seulement
+Lancement : uv run python -m projet.rares.yolo                (entraîne les variantes manquantes, puis mesure)
+            uv run python -m projet.rares.yolo --entrainer-seulement
 Poids :   projet/poids/rares_yolov8n_{variante}.pt (versionnés)
 Sorties : projet/reglages/rares_seuils.json, projet/sorties/rares_yolo_val.csv
 """
@@ -21,12 +21,12 @@ import json
 import numpy as np
 import pandas as pd
 
-import config
-import rares
-import toles
-import toles_eval as ev
-import toles_seuils as se
-import toles_yolo as yolo
+from projet import config
+from projet.rares import donnees as rares
+from projet.toles import donnees as toles
+from projet.toles import evaluation as ev
+from projet.toles import seuils as se
+from projet.toles import yolo
 
 VARIANTES = ("reduit", "repetition", "copier_coller")
 

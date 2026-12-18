@@ -10,10 +10,10 @@ Rien n'est ajusté ici : ce script ne fait que mesurer, sur les 600 images de te
 
 Mesures, pour chaque méthode :
 - type de l'image (SVM, et YOLO par sa boîte la plus sûre) : rappel par type et matrice de confusion ;
-- localisation : AP@0.5 par type et mAP@0.5 (métrique commune, toles_eval.py) ;
+- localisation : AP@0.5 par type et mAP@0.5 (métrique commune, toles/evaluation.py) ;
 - coût, aux seuils figés : défauts trouvés, signalés avec le mauvais type, manqués, fausses alertes.
 
-Lancement : uv run python projet/toles_test.py
+Lancement : uv run python -m projet.toles.test
 Sorties : projet/sorties/toles_test_synthese.csv, toles_test_par_type.csv, toles_test_confusions.png,
           toles_test_erreurs_yolo.png
 """
@@ -28,13 +28,13 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import ConfusionMatrixDisplay, balanced_accuracy_score
 
-import config
-import toles
-import toles_eval as ev
-import toles_reference_localisation as loc
-import toles_reference_svm as svm
-import toles_seuils as se
-import toles_yolo as yolo
+from projet import config
+from projet.toles import donnees as toles
+from projet.toles import evaluation as ev
+from projet.toles import reference_localisation as loc
+from projet.toles import reference_svm as svm
+from projet.toles import seuils as se
+from projet.toles import yolo
 
 
 def cout_detaille(images, seuils):

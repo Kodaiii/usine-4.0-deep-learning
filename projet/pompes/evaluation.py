@@ -22,7 +22,7 @@ normal et la façon dont les pannes sont détectées, puis on les pondère par l
 import numpy as np
 from numpy.lib.stride_tricks import sliding_window_view
 
-import config
+from projet import config
 
 
 def scores_par_seconde(score_fenetres, T, W):

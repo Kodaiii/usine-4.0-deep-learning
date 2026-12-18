@@ -9,7 +9,7 @@ validation croisée sur l'entraînement de la variante (même exigence qu'en par
   proportion inverse de la fréquence du type (class_weight="balanced" : ~12 fois plus pour les inclusions).
 Mesure sur la validation (120 images, dont 20 d'inclusion), le test n'est pas utilisé.
 
-Lancement : uv run python projet/rares_svm.py
+Lancement : uv run python -m projet.rares.svm
 Sorties : projet/sorties/rares_svm_val.csv, rares_svm_choix.json
 """
 
@@ -23,10 +23,10 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVC
 
-import config
-import rares
-import toles
-import toles_reference_svm as svm
+from projet import config
+from projet.rares import donnees as rares
+from projet.toles import donnees as toles
+from projet.toles import reference_svm as svm
 
 
 def regler(X, y, ponderation):

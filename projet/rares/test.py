@@ -2,13 +2,13 @@
 
 Toutes les variantes sont mesurées, puisque la question est « combien on perd avec 15 images d'inclusion, et ce
 qui permet de le récupérer ». Rien n'est réglé ici, tout est relu :
-- SVM : C, gamma et pondération de chaque variante (projet/sorties/rares_svm_choix.json, rares_svm.py) ;
+- SVM : C, gamma et pondération de chaque variante (projet/sorties/rares_svm_choix.json, rares/svm.py) ;
 - YOLOv8n : poids de chaque variante (projet/poids/) et seuils par type choisis par les coûts sur la validation
-  (projet/reglages/rares_seuils.json, rares_yolo.py) ; le modèle réduit est aussi montré avec les seuils de la
+  (projet/reglages/rares_seuils.json, rares/yolo.py) ; le modèle réduit est aussi montré avec les seuils de la
   partie 1, pour isoler l'effet du réajustement des seuils.
 Test : 600 images (100 par type, dont 100 d'inclusion), jamais vues pendant les réglages.
 
-Lancement : uv run python projet/rares_test.py
+Lancement : uv run python -m projet.rares.test
 Sorties : projet/sorties/rares_test_svm.csv, rares_test_yolo.csv, rares_test_figure.png
 """
 
@@ -25,15 +25,15 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVC
 
-import config
-import rares
-import rares_yolo as ry
-import toles
-import toles_eval as ev
-import toles_reference_svm as svm
-import toles_seuils as se
-import toles_test as tt
-import toles_yolo as yolo
+from projet import config
+from projet.rares import donnees as rares
+from projet.rares import yolo as ry
+from projet.toles import donnees as toles
+from projet.toles import evaluation as ev
+from projet.toles import reference_svm as svm
+from projet.toles import seuils as se
+from projet.toles import test as tt
+from projet.toles import yolo
 
 NOMS_YOLO = {"complet": "complet (partie 1)", "reduit": "réduit, seuils re-réglés", "repetition": "répétition x12",
              "copier_coller": "copier-coller"}
@@ -67,7 +67,7 @@ def svm_test(parties):
 
 def ligne(nom, preds, vrais, images, seuils, rappel_type):
     """Bilan de rares_yolo, mais coût mesuré sans la contrainte de 1 fausse alerte par tôle (qui ne sert qu'à
-    choisir les seuils) : sur le test, on mesure seulement, comme dans toles_test.py."""
+    choisir les seuils) : sur le test, on mesure seulement, comme dans toles/test.py."""
     l = ry.ligne_bilan(nom, preds, vrais, images, seuils)
     l["coût total (€)"] = round(tt.cout_detaille(images, seuils)["cout"])
     return l | {"type de l'image inclusion reconnu": round(rappel_type, 3)}

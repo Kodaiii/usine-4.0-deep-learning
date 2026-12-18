@@ -8,15 +8,15 @@ Principe (traitement d'image classique) : un défaut est une zone qui s'écarte 
    donc peu sensible à l'éclairage global) ;
 5. une fermeture morphologique relie les morceaux d'un même défaut (craquelures, rayures fragmentées) ;
 6. chaque zone connexe assez grande (aire_min pixels) donne une boîte ; son score est l'écart moyen dans la zone.
-Le type de chaque boîte est celui que le SVM de référence (toles_reference_svm.py) prédit pour l'image entière :
+Le type de chaque boîte est celui que le SVM de référence (toles/reference_svm.py) prédit pour l'image entière :
 la référence complète est donc « texture + SVM pour le type, traitement d'image pour la position ».
 
 Réglage : sigma_fond, k, taille de la fermeture et aire_min sont choisis sur l'ENTRAÎNEMENT (1 080 images : rien
 n'y est appris, on cherche seulement les bons paramètres), en maximisant l'AP@0.5 tous types confondus (la
 qualité de la localisation seule). La validation sert ensuite à comparer avec le deep learning. Test non utilisé.
 
-Lancement : uv run python projet/toles_reference_localisation.py            (relit le réglage sauvegardé)
-            uv run python projet/toles_reference_localisation.py --regler   (refait la recherche, ~10 min)
+Lancement : uv run python -m projet.toles.reference_localisation            (relit le réglage sauvegardé)
+            uv run python -m projet.toles.reference_localisation --regler   (refait la recherche, ~10 min)
 Sorties : projet/sorties/toles_localisation_reglage.csv, toles_localisation_choix.json, toles_localisation_exemples.png
 """
 
@@ -34,10 +34,10 @@ import pandas as pd
 from joblib import Parallel, delayed
 from scipy import ndimage
 
-import config
-import toles
-import toles_eval as ev
-import toles_reference_svm as svm
+from projet import config
+from projet.toles import donnees as toles
+from projet.toles import evaluation as ev
+from projet.toles import reference_svm as svm
 
 # Une première grille (sigma_fond 8 à 40, k 1 à 3, aire_min 30 à 400) donnait son meilleur réglage au bord
 # (sigma_fond 40, k 1, aire_min 400) : elle a été déplacée vers ces valeurs pour que l'optimum soit à l'intérieur.

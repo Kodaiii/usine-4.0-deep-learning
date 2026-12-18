@@ -8,11 +8,11 @@ l'erreur de reconstruction sert de score d'anomalie.
 Différence avec la PCA (référence) : la PCA ne voit que des combinaisons linéaires des valeurs ; les convolutions
 regardent la forme du signal dans le temps (pentes, oscillations) et peuvent apprendre des relations non linéaires.
 
-Le score passe ensuite par EXACTEMENT la même évaluation que les références (pompes_eval.py) : même découpage,
+Le score passe ensuite par EXACTEMENT la même évaluation que les références (pompes/evaluation.py) : même découpage,
 mêmes fenêtres, même persistance k, même choix du seuil par le coût mensuel, sur la validation uniquement.
 
-Lancement : uv run python projet/pompes_autoencodeur.py          (réutilise les poids s'ils existent)
-            uv run python projet/pompes_autoencodeur.py --reentrainer
+Lancement : uv run python -m projet.pompes.autoencodeur          (réutilise les poids s'ils existent)
+            uv run python -m projet.pompes.autoencodeur --reentrainer
 Sorties : projet/sorties/pompes_autoencodeur_val.csv, pompes_autoencodeur_choix.json, pompes_comparaison_val.csv
 Poids :   projet/poids/pompes_ae_W{W}_L{latent}.pt
 """
@@ -26,9 +26,9 @@ import pandas as pd
 import torch
 from torch import nn
 
-import config
-import pompes_eval as ev
-import pompes_references as ref
+from projet import config
+from projet.pompes import evaluation as ev
+from projet.pompes import references as ref
 
 # Tout tourne sur CPU : le modèle est petit, et le calcul est ainsi identique sur toutes les machines
 # (les cartes graphiques et la puce des Mac peuvent donner des résultats légèrement différents).
@@ -192,7 +192,7 @@ if __name__ == "__main__":
     with open(config.SORTIES / "pompes_autoencodeur_choix.json", "w") as f:
         json.dump(meilleur.to_dict(orient="records"), f, indent=2, ensure_ascii=False)
 
-    # Comparaison avec les références (lancer pompes_references.py avant)
+    # Comparaison avec les références (lancer pompes/references.py avant)
     chemin_ref = config.SORTIES / "pompes_references_choix.json"
     comparaison = meilleur
     if chemin_ref.exists():

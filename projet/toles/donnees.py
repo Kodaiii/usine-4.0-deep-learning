@@ -13,7 +13,7 @@ import sys
 import numpy as np
 from PIL import Image
 
-import config
+from projet import config
 
 sys.path.insert(0, str(config.OUTILS))
 import tp_utils as tp  # noqa: E402

@@ -13,10 +13,10 @@ Données : le jeu YOLO est construit avec le découpage du cours (tp.decoupage_n
 pour le SVM et la référence classique. Ultralytics choisit la meilleure époque sur la validation ; le test n'est
 pas utilisé ici.
 
-Mesure : les boîtes prédites passent par NOTRE métrique (toles_eval.py), comme les références.
+Mesure : les boîtes prédites passent par NOTRE métrique (toles/evaluation.py), comme les références.
 
-Lancement : uv run python projet/toles_yolo.py                (réutilise les poids s'ils existent)
-            uv run python projet/toles_yolo.py --reentrainer  (~30 à 60 min sur CPU)
+Lancement : uv run python -m projet.toles.yolo                (réutilise les poids s'ils existent)
+            uv run python -m projet.toles.yolo --reentrainer  (~30 à 60 min sur CPU)
 Poids :   projet/poids/toles_yolov8n.pt (versionné)
 Sorties : projet/sorties/toles_yolo_val.json, toles_yolo_exemples.png
 """
@@ -33,9 +33,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 from sklearn.metrics import balanced_accuracy_score
 
-import config
-import toles
-import toles_eval as ev
+from projet import config
+from projet.toles import donnees as toles
+from projet.toles import evaluation as ev
 
 tp = toles.tp
 POIDS_YOLO = config.POIDS / "toles_yolov8n.pt"

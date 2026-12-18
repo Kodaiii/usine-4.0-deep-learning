@@ -8,9 +8,9 @@ Par défaut, les modèles entraînés (projet/poids/) et les réglages issus de 
 sont relus : la relance prend quelques minutes. Avec --complet, tout est refait (plusieurs heures sur CPU :
 ~40 min par entraînement de YOLO).
 
-Chaque étape est un script de projet/, lancé dans un processus séparé, dans l'ordre où il dépend des précédents
-(un script lit les choix écrits par l'étape d'avant dans projet/sorties/ ou projet/reglages/). Le pipeline
-s'arrête à la première erreur. La durée de chaque étape est affichée et enregistrée dans
+Chaque étape est un module de projet/pompes, projet/toles ou projet/rares, lancé dans un processus séparé,
+dans l'ordre où il dépend des précédents (un module lit les choix écrits par l'étape d'avant dans projet/sorties/
+ou projet/reglages/). Le pipeline s'arrête à la première erreur. La durée de chaque étape est affichée et enregistrée dans
 projet/sorties/durees_pipeline.csv.
 
 Données : SKAB se télécharge tout seul ; NEU-DET doit être placé à la main dans donnees/NEU/ (voir README).
@@ -26,20 +26,20 @@ from pathlib import Path
 PROJET = Path(__file__).resolve().parent
 RACINE = PROJET.parent
 
-# (partie, script, rôle, option qui refait le calcul long avec --complet)
+# (partie, module lancé avec python -m projet.<module>, rôle, option qui refait le calcul long avec --complet)
 ETAPES = [
-    ("pompes", "pompes_references.py", "références sans deep learning, réglées sur la validation", None),
-    ("pompes", "pompes_autoencodeur.py", "autoencodeur, réglé sur la validation", "--reentrainer"),
-    ("pompes", "pompes_test.py", "évaluation finale sur le test", None),
-    ("toles", "toles_reference_svm.py", "SVM sur descripteurs de texture (type du défaut)", None),
-    ("toles", "toles_reference_localisation.py", "localisation par traitement d'image classique", "--regler"),
-    ("toles", "toles_yolo.py", "détecteur YOLOv8n", "--reentrainer"),
-    ("toles", "toles_seuils.py", "seuils par type choisis par les coûts (validation)", None),
-    ("toles", "toles_test.py", "évaluation finale sur le test", None),
-    ("rares", "rares.py", "jeu réduit à 15 images d'inclusion et variantes", None),
-    ("rares", "rares_svm.py", "SVM : perte et pondération (validation)", None),
-    ("rares", "rares_yolo.py", "YOLO : perte et solutions (validation)", "--reentrainer"),
-    ("rares", "rares_test.py", "évaluation finale sur le test", None),
+    ("pompes", "pompes.references", "références sans deep learning, réglées sur la validation", None),
+    ("pompes", "pompes.autoencodeur", "autoencodeur, réglé sur la validation", "--reentrainer"),
+    ("pompes", "pompes.test", "évaluation finale sur le test", None),
+    ("toles", "toles.reference_svm", "SVM sur descripteurs de texture (type du défaut)", None),
+    ("toles", "toles.reference_localisation", "localisation par traitement d'image classique", "--regler"),
+    ("toles", "toles.yolo", "détecteur YOLOv8n", "--reentrainer"),
+    ("toles", "toles.seuils", "seuils par type choisis par les coûts (validation)", None),
+    ("toles", "toles.test", "évaluation finale sur le test", None),
+    ("rares", "rares.donnees", "jeu réduit à 15 images d'inclusion et variantes", None),
+    ("rares", "rares.svm", "SVM : perte et pondération (validation)", None),
+    ("rares", "rares.yolo", "YOLO : perte et solutions (validation)", "--reentrainer"),
+    ("rares", "rares.test", "évaluation finale sur le test", None),
 ]
 # La partie « rares » réutilise des résultats de la partie « toles » (choix du SVM, seuils, poids complets).
 
@@ -64,7 +64,7 @@ def main():
     etapes = [e for e in ETAPES if e[0] in parties]
     durees, debut_total = [], time.perf_counter()
     for i, (partie, script, role, option_longue) in enumerate(etapes, start=1):
-        commande = [sys.executable, str(PROJET / script)]
+        commande = [sys.executable, "-m", f"projet.{script}"]
         if args.complet and option_longue:
             commande.append(option_longue)
         print(f"\n[{i}/{len(etapes)}] {partie} · {script} : {role}", flush=True)

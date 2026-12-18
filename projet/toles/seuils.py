@@ -19,7 +19,7 @@ type » un défaut d'un autre type), et on recommence tant que le coût baisse.
 
 La même procédure est appliquée à YOLO et à la référence classique : comparaison équitable.
 
-Lancement : uv run python projet/toles_seuils.py
+Lancement : uv run python -m projet.toles.seuils
 Sorties : projet/reglages/toles_seuils.json (versionné), projet/sorties/toles_seuils_val.csv
 """
 
@@ -28,12 +28,12 @@ import json
 import numpy as np
 import pandas as pd
 
-import config
-import toles
-import toles_eval as ev
-import toles_reference_localisation as loc
-import toles_reference_svm as svm
-import toles_yolo as yolo
+from projet import config
+from projet.toles import donnees as toles
+from projet.toles import evaluation as ev
+from projet.toles import reference_localisation as loc
+from projet.toles import reference_svm as svm
+from projet.toles import yolo
 
 N_TYPES = len(toles.CLASSES)
 COUT_MANQUE = np.array([config.TOLES_COUT_DEFAUT_MANQUE[c] for c in toles.CLASSES], dtype=float)

@@ -11,7 +11,7 @@ Trois méthodes classiques, chacune réglée sérieusement sur la VALIDATION (le
 Pour chaque méthode, on explore : ses hyperparamètres, la taille de fenêtre W, la persistance k et le seuil.
 On garde la combinaison de coût mensuel minimal sur la validation.
 
-Lancement : uv run python projet/pompes_references.py
+Lancement : uv run python -m projet.pompes.references
 Sorties : projet/sorties/pompes_references_val.csv (tous les réglages) et pompes_references_choix.json (retenus).
 """
 
@@ -23,9 +23,9 @@ import pandas as pd
 from sklearn.decomposition import PCA
 from sklearn.ensemble import IsolationForest
 
-import config
-import pompes
-import pompes_eval as ev
+from projet import config
+from projet.pompes import donnees as pompes
+from projet.pompes import evaluation as ev
 
 
 # ---------------------------------------------------------------------------------------------------------------

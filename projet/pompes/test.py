@@ -1,7 +1,7 @@
 """Partie 3 : évaluation finale sur le TEST, une seule fois.
 
 Les réglages (méthode, hyperparamètres, W, k, seuil) sont ceux retenus sur la validation par
-pompes_references.py et pompes_autoencodeur.py : ils sont relus dans projet/sorties/ et appliqués tels quels.
+pompes/references.py et pompes/autoencodeur.py : ils sont relus dans projet/sorties/ et appliqués tels quels.
 Rien n'est choisi ni ajusté ici : ce script ne fait que mesurer.
 
 Pour chaque méthode, on compte, expérience par expérience :
@@ -10,7 +10,7 @@ Pour chaque méthode, on compte, expérience par expérience :
   être encore perturbé) ;
 puis le coût mensuel estimé avec les mêmes hypothèses que sur la validation.
 
-Lancement : uv run python projet/pompes_test.py   (après pompes_references.py et pompes_autoencodeur.py)
+Lancement : uv run python -m projet.pompes.test   (après pompes/references.py et pompes/autoencodeur.py)
 Sorties : projet/sorties/pompes_test_synthese.csv, pompes_test_par_experience.csv, pompes_test_scores.png
           (les 17 expériences) et pompes_figure_rapport.png (4 cas représentatifs, pour le rapport)
 """
@@ -24,10 +24,10 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-import config
-import pompes_autoencodeur as ae
-import pompes_eval as ev
-import pompes_references as ref
+from projet import config
+from projet.pompes import autoencodeur as ae
+from projet.pompes import evaluation as ev
+from projet.pompes import references as ref
 
 
 def reglages_retenus():
@@ -36,7 +36,7 @@ def reglages_retenus():
     for nom in ("pompes_references_choix.json", "pompes_autoencodeur_choix.json"):
         chemin = config.SORTIES / nom
         if not chemin.exists():
-            raise SystemExit(f"{chemin} manquant : lancer d'abord pompes_references.py et pompes_autoencodeur.py")
+            raise SystemExit(f"{chemin} manquant : lancer d'abord pompes/references.py et pompes/autoencodeur.py")
         lignes += json.load(open(chemin))
     return lignes
 

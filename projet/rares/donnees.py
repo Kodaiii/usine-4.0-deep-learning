@@ -16,7 +16,7 @@ Variantes de données pour YOLO (les réglages d'entraînement sont exactement c
   15 images sur d'autres tôles de l'entraînement. Le modèle voit des inclusions sur des fonds variés, et à des
   positions nouvelles.
 
-Lancement (vérification et création des jeux) : uv run python projet/rares.py
+Lancement (vérification et création des jeux) : uv run python -m projet.rares.donnees
 """
 
 import shutil
@@ -25,9 +25,9 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage
 
-import config
-import toles
-import toles_eval as ev
+from projet import config
+from projet.toles import donnees as toles
+from projet.toles import evaluation as ev
 
 tp = toles.tp
 I_RARE = toles.CLASSES.index(config.RARE_TYPE)

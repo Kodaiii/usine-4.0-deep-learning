@@ -33,7 +33,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-import config
+from projet import config
 
 # tp_utils (fourni par le cours) contient la fonction de téléchargement de SKAB
 sys.path.insert(0, str(config.OUTILS))

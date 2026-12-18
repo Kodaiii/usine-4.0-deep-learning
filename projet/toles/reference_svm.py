@@ -20,7 +20,7 @@ n'est pas utilisé ici.
 
 Métrique de réglage : rappel moyen par type (balanced accuracy), pour qu'aucun type ne soit sacrifié.
 
-Lancement : uv run python projet/toles_reference_svm.py
+Lancement : uv run python -m projet.toles.reference_svm
 Sorties : projet/sorties/toles_svm_reglage.csv, toles_svm_choix.json, toles_svm_val_confusion.png
 Cache :   projet/cache/toles_descripteurs.npz (descripteurs des 1 800 images, recalculés s'il manque)
 """
@@ -41,8 +41,8 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVC
 
-import config
-import toles
+from projet import config
+from projet.toles import donnees as toles
 
 LBP_ECHELLES = ((8, 1), (16, 2), (24, 3))            # (nombre de voisins, rayon en pixels)
 GLCM_DISTANCES = (1, 2, 4)

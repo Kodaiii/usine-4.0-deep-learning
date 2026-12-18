@@ -72,8 +72,8 @@ Durées des calculs longs, refaits seulement avec `--complet` (mesurées sur la 
 | Autoencodeur des pompes (6 réglages) | ~5 min |
 | Recherche des paramètres de la localisation classique | ~10 min |
 
-Chaque script de `projet/` peut aussi se lancer seul, par exemple `uv run python projet/toles_test.py`. Son
-rôle est décrit en tête du fichier.
+Chaque étape peut aussi se lancer seule, depuis la racine du dépôt, par exemple
+`uv run python -m projet.toles.test`. Son rôle est décrit en tête du fichier.
 
 ## Où sont les résultats
 
@@ -98,9 +98,22 @@ projet/                   le projet
     SUJET.md              le sujet donné par l'enseignant
     lancer.py             la commande unique
     config.py             tous les réglages et les hypothèses de coût, commentés
-    pompes*.py            partie 3 : pompes (SKAB)
-    toles*.py             partie 1 : inspection des tôles (NEU-DET)
-    rares*.py             partie 2 : défauts rares
+    toles/                partie 1 : inspection des tôles (NEU-DET)
+        donnees.py        chargement et découpage, communs aux méthodes
+        evaluation.py     métrique commune (AP@0.5 par type, mAP@0.5)
+        reference_svm.py, reference_localisation.py   références sans deep learning
+        yolo.py           détecteur YOLOv8n
+        seuils.py         seuils par type choisis par les coûts (validation)
+        test.py           évaluation finale sur le test
+    rares/                partie 2 : défauts rares
+        donnees.py        jeu réduit à 15 inclusions et variantes
+        svm.py, yolo.py   pertes et solutions, sur la validation
+        test.py           évaluation finale sur le test
+    pompes/               partie 3 : maintenance des pompes (SKAB)
+        donnees.py        chargement et découpage dans le temps
+        evaluation.py     évaluation commune (persistance, seuil par le coût)
+        references.py, autoencodeur.py   références et autoencodeur, réglés sur la validation
+        test.py           évaluation finale sur le test
     poids/                modèles entraînés retenus (versionnés)
     reglages/             réglages issus des recherches longues (versionnés)
     sorties/              résultats (non versionné)
@@ -114,7 +127,7 @@ donnees/                  NEU-DET et SKAB (non versionné, voir Installation)
 ## Reproductibilité
 
 - Les découpages sont ceux du cours : `tp.decoupage_neu()` pour NEU-DET, un découpage dans le temps pour SKAB.
-  Ils sont décrits en tête de `projet/toles.py` et `projet/pompes.py`.
+  Ils sont décrits en tête de `projet/toles/donnees.py` et `projet/pompes/donnees.py`.
 - Une seule graine (`GRAINE = 0` dans `projet/config.py`) sert partout. Les calculs se font sur CPU, pour donner
   les mêmes résultats sur toutes les machines.
 - Tous les choix se font sur la validation, ou par validation croisée sur l'entraînement. Le test n'est utilisé

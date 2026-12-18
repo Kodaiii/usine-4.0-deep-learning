@@ -17,8 +17,8 @@ import xml.etree.ElementTree as ET
 
 import numpy as np
 
-import config
-import toles
+from projet import config
+from projet.toles import donnees as toles
 
 DOSSIER_ANNOTATIONS = config.RACINE / "donnees" / "NEU" / "ANNOTATIONS"
 
