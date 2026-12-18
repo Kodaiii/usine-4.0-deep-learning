@@ -7,3 +7,5 @@ Il faut d'abord installer uv depuis docs.astral.sh/uv, puis cloner le dépôt et
 La commande `uv run python projet/lancer.py` relance tout le projet en environ 5 min 30 s sur un MacBook M2 sans carte graphique, en réutilisant les modèles et les réglages enregistrés dans le dépôt. Avec l'option `--complet`, elle refait aussi les entraînements, ce qui prend plusieurs heures.
 
 Les résultats sont écrits dans `projet/sorties/`.
+
+Nous avons utilisé des outils d'IA pour nettoyer le code, réorganiser le dépôt et trouver des pistes quand nous bloquions sur un point.
