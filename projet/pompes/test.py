@@ -37,7 +37,7 @@ def reglages_retenus():
         chemin = config.SORTIES / nom
         if not chemin.exists():
             raise SystemExit(f"{chemin} manquant : lancer d'abord pompes/references.py et pompes/autoencodeur.py")
-        lignes += json.load(open(chemin))
+        lignes += json.load(open(chemin, encoding="utf-8"))
     return lignes
 
 

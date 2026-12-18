@@ -41,7 +41,7 @@ def regler(X, y, ponderation):
 if __name__ == "__main__":
     parties = toles.charger_decoupage()
     desc = svm.descripteurs_decoupage(parties)
-    choix_p1 = json.load(open(config.SORTIES / "toles_svm_choix.json"))
+    choix_p1 = json.load(open(config.SORTIES / "toles_svm_choix.json", encoding="utf-8"))
     jeu = choix_p1["descripteurs"]
     X_tr, y_tr = svm.assembler(desc["train"], jeu), parties["train"][1]
     X_va, y_va = svm.assembler(desc["val"], jeu), parties["val"][1]
@@ -75,7 +75,7 @@ if __name__ == "__main__":
     tableau = pd.DataFrame(lignes)
     config.SORTIES.mkdir(parents=True, exist_ok=True)
     tableau.to_csv(config.SORTIES / "rares_svm_val.csv", index=False)
-    with open(config.SORTIES / "rares_svm_choix.json", "w") as f:
+    with open(config.SORTIES / "rares_svm_choix.json", "w", encoding="utf-8") as f:
         json.dump(choix, f, indent=2, ensure_ascii=False)
     with pd.option_context("display.width", 250, "display.max_columns", None):
         print(tableau.to_string(index=False))

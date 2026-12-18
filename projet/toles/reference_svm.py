@@ -176,7 +176,7 @@ if __name__ == "__main__":
     for c, v in rappels.items():
         print(f"  {c:16s} {v:.2f}")
 
-    with open(config.SORTIES / "toles_svm_choix.json", "w") as f:
+    with open(config.SORTIES / "toles_svm_choix.json", "w", encoding="utf-8") as f:
         json.dump(choix, f, indent=2, ensure_ascii=False)
     fig, ax = plt.subplots(figsize=(7, 6))
     ConfusionMatrixDisplay.from_predictions(y_va, pred_va, display_labels=toles.CLASSES, ax=ax,

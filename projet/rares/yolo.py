@@ -69,7 +69,8 @@ if __name__ == "__main__":
 
     ch_va, _ = toles.charger_decoupage()["val"]
     vrai_va = [ev.lire_boites(c) for c in ch_va]
-    seuils_partie1 = np.array(list(json.load(open(config.REGLAGES / "toles_seuils.json"))["YOLOv8n"]["seuils"].values()))
+    seuils_toles = json.load(open(config.REGLAGES / "toles_seuils.json", encoding="utf-8"))
+    seuils_partie1 = np.array(list(seuils_toles["YOLOv8n"]["seuils"].values()))
     candidats = np.round(np.arange(0.01, 0.96, 0.01), 2)
 
     lignes, seuils_retenus = [], {}
@@ -86,7 +87,7 @@ if __name__ == "__main__":
     tableau = pd.DataFrame(lignes)
     config.SORTIES.mkdir(parents=True, exist_ok=True)
     tableau.to_csv(config.SORTIES / "rares_yolo_val.csv", index=False)
-    with open(config.REGLAGES / "rares_seuils.json", "w") as f:
+    with open(config.REGLAGES / "rares_seuils.json", "w", encoding="utf-8") as f:
         json.dump(seuils_retenus, f, indent=2, ensure_ascii=False)
     print("\nValidation (120 tôles, dont 20 d'inclusion ; 65 inclusions annotées) :")
     with pd.option_context("display.width", 250, "display.max_columns", None):

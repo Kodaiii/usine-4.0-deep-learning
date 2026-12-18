@@ -87,19 +87,19 @@ if __name__ == "__main__":
     parties = toles.charger_decoupage()
     ch_te, y_te = parties["test"]
     vrai_te = [ev.lire_boites(c) for c in ch_te]
-    seuils = json.load(open(config.REGLAGES / "toles_seuils.json"))
+    seuils = json.load(open(config.REGLAGES / "toles_seuils.json", encoding="utf-8"))
     tout_manque = sum(se.COUT_MANQUE[int(t)] for v in vrai_te for t in v[:, 0])
     print(f"TEST : {len(ch_te)} tôles, {sum(len(v) for v in vrai_te)} défauts annotés. Réglages figés.")
     print(f"Repère : si aucun défaut n'était signalé, coût = {tout_manque:,.0f} €\n")
 
     # SVM de référence (type de l'image), ré-entraîné sur l'entraînement avec le réglage retenu
-    choix_svm = json.load(open(config.SORTIES / "toles_svm_choix.json"))
+    choix_svm = json.load(open(config.SORTIES / "toles_svm_choix.json", encoding="utf-8"))
     desc = svm.descripteurs_decoupage(parties)
     modele_svm = svm.entrainer_svm_retenu(desc["train"], parties["train"][1], choix_svm)
     type_svm = modele_svm.predict(svm.assembler(desc["test"], choix_svm["descripteurs"]))
 
     # Les deux détecteurs
-    params = json.load(open(config.REGLAGES / "toles_localisation.json"))["params"]
+    params = json.load(open(config.REGLAGES / "toles_localisation.json", encoding="utf-8"))["params"]
     preds = {"Référence classique": loc.predire(ch_te, type_svm, params),
              "YOLOv8n": yolo.predire(yolo.charger(), ch_te)}
     type_yolo = yolo.type_image(preds["YOLOv8n"])

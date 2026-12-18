@@ -41,8 +41,8 @@ NOMS_YOLO = {"complet": "complet (partie 1)", "reduit": "réduit, seuils re-rég
 
 def svm_test(parties):
     """Ré-entraîne chaque variante SVM avec son réglage figé et mesure sur le test."""
-    choix = json.load(open(config.SORTIES / "rares_svm_choix.json"))
-    jeu = json.load(open(config.SORTIES / "toles_svm_choix.json"))["descripteurs"]
+    choix = json.load(open(config.SORTIES / "rares_svm_choix.json", encoding="utf-8"))
+    jeu = json.load(open(config.SORTIES / "toles_svm_choix.json", encoding="utf-8"))["descripteurs"]
     desc = svm.descripteurs_decoupage(parties)
     X_tr, y_tr = svm.assembler(desc["train"], jeu), parties["train"][1]
     X_te, y_te = svm.assembler(desc["test"], jeu), parties["test"][1]
@@ -76,7 +76,7 @@ def ligne(nom, preds, vrais, images, seuils, rappel_type):
 def yolo_test(chemins, y_te):
     """Chaque variante YOLO à ses seuils figés, sur le test."""
     vrais = [ev.lire_boites(c) for c in chemins]
-    seuils = json.load(open(config.REGLAGES / "rares_seuils.json"))
+    seuils = json.load(open(config.REGLAGES / "rares_seuils.json", encoding="utf-8"))
     lignes = []
     for v in ("complet",) + ry.VARIANTES:
         preds = yolo.predire(yolo.charger(ry.poids(v)), chemins)

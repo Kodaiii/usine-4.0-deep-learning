@@ -189,14 +189,14 @@ if __name__ == "__main__":
     config.SORTIES.mkdir(parents=True, exist_ok=True)
     tableau.to_csv(config.SORTIES / "pompes_autoencodeur_val.csv", index=False)
     meilleur = tableau.sort_values(["coût mensuel (€)", "FA / heure"]).head(1)
-    with open(config.SORTIES / "pompes_autoencodeur_choix.json", "w") as f:
+    with open(config.SORTIES / "pompes_autoencodeur_choix.json", "w", encoding="utf-8") as f:
         json.dump(meilleur.to_dict(orient="records"), f, indent=2, ensure_ascii=False)
 
     # Comparaison avec les références (lancer pompes/references.py avant)
     chemin_ref = config.SORTIES / "pompes_references_choix.json"
     comparaison = meilleur
     if chemin_ref.exists():
-        comparaison = pd.concat([pd.DataFrame(json.load(open(chemin_ref))), meilleur])
+        comparaison = pd.concat([pd.DataFrame(json.load(open(chemin_ref, encoding="utf-8"))), meilleur])
     comparaison = comparaison.sort_values("coût mensuel (€)")
     comparaison.to_csv(config.SORTIES / "pompes_comparaison_val.csv", index=False)
     print(f"\nComparaison sur la validation (coût mensuel sans surveillance : {ev.cout_sans_surveillance():,} €) :\n")

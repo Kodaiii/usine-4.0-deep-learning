@@ -136,15 +136,15 @@ if __name__ == "__main__":
         params = {k: tableau.iloc[0][k] for k in GRILLE}
         params = {k: (int(v) if k != "k" else float(v)) for k, v in params.items()}
         config.REGLAGES.mkdir(parents=True, exist_ok=True)
-        with open(chemin_reglage, "w") as f:
+        with open(chemin_reglage, "w", encoding="utf-8") as f:
             json.dump({"params": params,
                        "AP50_tous_types_train": float(tableau.iloc[0]["AP50 tous types (train)"])}, f, indent=2)
     else:
-        params = json.load(open(chemin_reglage))["params"]
+        params = json.load(open(chemin_reglage, encoding="utf-8"))["params"]
         print(f"Réglage relu dans {chemin_reglage} (relancer avec --regler pour refaire la recherche)")
 
     # 2. Type de chaque image de validation : SVM de référence, entraîné sur l'entraînement
-    choix_svm = json.load(open(config.SORTIES / "toles_svm_choix.json"))
+    choix_svm = json.load(open(config.SORTIES / "toles_svm_choix.json", encoding="utf-8"))
     desc = svm.descripteurs_decoupage(parties)
     modele_svm = svm.entrainer_svm_retenu(desc["train"], y_tr, choix_svm)
     types_va = modele_svm.predict(svm.assembler(desc["val"], choix_svm["descripteurs"]))
@@ -157,7 +157,7 @@ if __name__ == "__main__":
     for c, v in b["AP50_par_type"].items():
         print(f"  {c:16s} AP@0.5 = {v:.3f}")
 
-    with open(config.SORTIES / "toles_localisation_choix.json", "w") as f:
+    with open(config.SORTIES / "toles_localisation_choix.json", "w", encoding="utf-8") as f:
         json.dump({"params": params, "val_mAP50": round(b["mAP50"], 4),
                    "val_AP50_tous_types": round(b["AP50_tous_types"], 4),
                    "val_AP50_par_type": {c: round(v, 4) for c, v in b["AP50_par_type"].items()}},

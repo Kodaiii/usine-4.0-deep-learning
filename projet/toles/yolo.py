@@ -167,9 +167,9 @@ if __name__ == "__main__":
                                   ("SVM (type de l'image)", "toles_svm_choix.json", "val_rappel_moyen")):
         chemin = config.SORTIES / fichier_ref
         if chemin.exists():
-            print(f"  à comparer : {nom} = {json.load(open(chemin))[cle]:.3f}")
+            print(f"  à comparer : {nom} = {json.load(open(chemin, encoding="utf-8"))[cle]:.3f}")
 
     config.SORTIES.mkdir(parents=True, exist_ok=True)
-    with open(config.SORTIES / "toles_yolo_val.json", "w") as f:
+    with open(config.SORTIES / "toles_yolo_val.json", "w", encoding="utf-8") as f:
         json.dump(resultat, f, indent=2, ensure_ascii=False)
     figure_exemples(ch_va, preds_va, vrai_va, config.SORTIES / "toles_yolo_exemples.png")

@@ -144,8 +144,8 @@ if __name__ == "__main__":
     res_yolo = resumer("YOLOv8n", images_yolo, s, c, c0, s0)
 
     # Référence classique : ses scores ne sont pas des probabilités, les candidats sont des quantiles de ses scores
-    params = json.load(open(config.REGLAGES / "toles_localisation.json"))["params"]
-    choix_svm = json.load(open(config.SORTIES / "toles_svm_choix.json"))
+    params = json.load(open(config.REGLAGES / "toles_localisation.json", encoding="utf-8"))["params"]
+    choix_svm = json.load(open(config.SORTIES / "toles_svm_choix.json", encoding="utf-8"))
     desc = svm.descripteurs_decoupage(parties)
     modele_svm = svm.entrainer_svm_retenu(desc["train"], parties["train"][1], choix_svm)
     types_va = modele_svm.predict(svm.assembler(desc["val"], choix_svm["descripteurs"]))
@@ -157,7 +157,7 @@ if __name__ == "__main__":
     res_ref = resumer("Référence classique", images_ref, s, c, c0, s0)
 
     config.REGLAGES.mkdir(parents=True, exist_ok=True)
-    with open(config.REGLAGES / "toles_seuils.json", "w") as f:
+    with open(config.REGLAGES / "toles_seuils.json", "w", encoding="utf-8") as f:
         json.dump({"YOLOv8n": res_yolo, "Référence classique": res_ref, "val_cout_si_rien_signale": tout_manque},
                   f, indent=2, ensure_ascii=False)
     config.SORTIES.mkdir(parents=True, exist_ok=True)

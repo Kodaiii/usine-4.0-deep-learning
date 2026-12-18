@@ -147,5 +147,5 @@ if __name__ == "__main__":
     with pd.option_context("display.width", 200, "display.max_columns", None):
         print(meilleurs.to_string(index=False))
 
-    with open(config.SORTIES / "pompes_references_choix.json", "w") as f:
+    with open(config.SORTIES / "pompes_references_choix.json", "w", encoding="utf-8") as f:
         json.dump(meilleurs.to_dict(orient="records"), f, indent=2, ensure_ascii=False)

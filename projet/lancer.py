@@ -80,7 +80,7 @@ def main():
     durees.append({"partie": "total", "script": "", "durée (s)": round(total, 1)})
     sorties = PROJET / "sorties"
     sorties.mkdir(parents=True, exist_ok=True)
-    with open(sorties / "durees_pipeline.csv", "w", newline="") as f:
+    with open(sorties / "durees_pipeline.csv", "w", newline="", encoding="utf-8") as f:
         ecrivain = csv.DictWriter(f, fieldnames=["partie", "script", "durée (s)"])
         ecrivain.writeheader()
         ecrivain.writerows(durees)
