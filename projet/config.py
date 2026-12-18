@@ -78,10 +78,13 @@ TOLES_MAX_FAUSSES_ALERTES_PAR_TOLE = 1.0
 # Ce n'est pas un réglage : aucun choix n'est fait à partir de ces résultats, on mesure seulement ce que perdent
 # les méthodes déjà retenues quand la caméra voit moins bien. Images 200 × 200, niveaux de gris entre 0 et 1.
 TOLES_DEGRADATIONS = {
-    "flou": (1, 2, 3),                     # écart-type du flou gaussien, en pixels (mise au point, vibrations)
+    "flou": (0.5, 1, 2, 3),                # écart-type du flou gaussien, en pixels (mise au point, vibrations)
     "éclairage": (0.5, 0.75, 1.25, 1.5),   # gain appliqué à l'image (< 1 : plus sombre, > 1 : plus clair, écrêté)
-    "bruit": (0.02, 0.05, 0.1),            # écart-type d'un bruit gaussien ajouté (0,1 ≈ 25 niveaux de gris)
+    "bruit": (0.005, 0.01, 0.02, 0.05, 0.1), # écart-type d'un bruit gaussien ajouté (0,1 ≈ 25 niveaux de gris)
 }
+# Les niveaux les plus faibles (flou 0,5, bruit 0,005 et 0,01) ont été ajoutés après une première mesure où YOLO
+# perdait déjà beaucoup au plus petit niveau : on cherchait où il commence à se dégrader. Ajouter des niveaux de
+# mesure ne règle rien : aucun modèle ni seuil n'est choisi d'après ces résultats.
 # Une condition est jugée « tenue » si le coût par tôle de la méthode ne dépasse pas son coût sur les images
 # intactes de plus de cette part. Sert à énoncer une condition de déploiement, pas à choisir quoi que ce soit.
 TOLES_ROBUSTESSE_TOLERANCE = 0.2

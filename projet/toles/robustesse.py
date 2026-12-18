@@ -27,6 +27,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from joblib import Parallel, delayed
 from PIL import Image
 from scipy import ndimage
 from sklearn.metrics import balanced_accuracy_score
@@ -80,6 +81,27 @@ def ecrire_images(chemins, degradation, niveau):
     return sorties
 
 
+def descripteurs_retenus(chemins, familles):
+    """Seulement les familles de descripteurs du SVM retenu (ex. LBP et GLCM) : HOG, le plus long à calculer,
+    n'est pas recalculé s'il n'est pas utilisé."""
+    fonctions = {"HOG": svm.descripteur_hog, "LBP": svm.descripteur_lbp, "GLCM": svm.descripteur_glcm}
+
+    def une_image(c):
+        img = toles.lire_gris(c)
+        return [fonctions[f](img) for f in familles]
+
+    par_image = Parallel(n_jobs=-1)(delayed(une_image)(c) for c in chemins)
+    return {f: np.array([d[i] for d in par_image], dtype=np.float32) for i, f in enumerate(familles)}
+
+
+def localiser(chemins, types_image, params):
+    """loc.predire, réparti sur tous les cœurs (même résultat, image par image)."""
+    morceaux = np.array_split(np.arange(len(chemins)), 20)
+    res = Parallel(n_jobs=-1)(delayed(loc.predire)([chemins[i] for i in m], types_image[m], params)
+                              for m in morceaux)
+    return [p for r in res for p in r]
+
+
 def mesurer(preds, verites, seuils, type_img, y):
     """Mesures d'une méthode sur une condition, aux seuils figés (mêmes règles que toles/test.py)."""
     b = ev.bilan_detection(preds, verites)
@@ -91,8 +113,9 @@ def mesurer(preds, verites, seuils, type_img, y):
             "fausses alertes / tôle": round(c["fausses"] / n, 2), "€ / tôle": round(c["cout"] / n, 1)}
 
 
-def figure_courbes(resultats, chemin):
-    """mAP@0.5 et €/tôle selon le niveau de chaque dégradation ; en pointillé, la valeur sur images intactes."""
+def figure_courbes(resultats, cout_rien, chemin):
+    """mAP@0.5 et €/tôle selon le niveau de chaque dégradation ; en pointillé, la valeur sur images intactes ;
+    en gris, le coût par tôle si rien n'était signalé."""
     degradations = list(config.TOLES_DEGRADATIONS)
     fig, axes = plt.subplots(2, len(degradations), figsize=(4.5 * len(degradations), 7.5), squeeze=False)
     intactes = resultats[resultats["dégradation"] == "aucune"].set_index("méthode")
@@ -106,14 +129,19 @@ def figure_courbes(resultats, chemin):
                 if colonne == "€ / tôle":
                     ax.axhline(intactes.loc[m, colonne] * (1 + config.TOLES_ROBUSTESSE_TOLERANCE),
                                color=couleur, ls="--", lw=0.8, alpha=0.6)
+            if colonne == "€ / tôle":
+                ax.axhline(cout_rien, color="grey", ls="-.", lw=1, label="rien signalé")
             if d == "éclairage":
                 ax.axvline(1.0, color="grey", lw=0.5)
+            if d == "bruit":
+                ax.set_xscale("log")
             ax.set_xlabel({"flou": "σ du flou (pixels)", "éclairage": "gain d'éclairage",
                            "bruit": "σ du bruit (fraction de la dynamique)"}.get(d, d))
             ax.set_ylabel(titre)
             ax.set_title(f"{d} : {titre}", fontsize=10)
             ax.grid(alpha=0.3)
     axes[0, 0].legend(fontsize=8)
+    axes[1, 0].legend(fontsize=8)
     fig.suptitle(f"Test dégradé, réglages figés (pointillés : images intactes ; tirets : "
                  f"+{config.TOLES_ROBUSTESSE_TOLERANCE:.0%} de coût)", fontsize=11)
     fig.tight_layout()
@@ -143,15 +171,22 @@ def figure_exemples(chemin_image, chemin):
 
 
 def conditions_tenues(resultats):
-    """Pour chaque méthode et dégradation, les niveaux où le coût reste dans la tolérance."""
+    """Pour chaque méthode et dégradation, les niveaux où le coût reste dans la tolérance.
+
+    La tolérance est relative au coût de la méthode elle-même sur images intactes : une méthode déjà proche du
+    coût « rien signalé » tient facilement, sans être utile pour autant. D'où le rappel du coût évité.
+    """
     lignes = []
-    intactes = resultats[resultats["dégradation"] == "aucune"].set_index("méthode")["€ / tôle"]
+    intactes = resultats[resultats["dégradation"] == "aucune"].set_index("méthode")
     for m in METHODES:
+        lignes.append(f"  {m} (images intactes : {intactes.loc[m, '€ / tôle']:.1f} € / tôle, "
+                      f"{intactes.loc[m, 'coût évité (%)']:.0f} % du coût « rien signalé » évité)")
         for d in config.TOLES_DEGRADATIONS:
             r = resultats[(resultats["dégradation"] == d) & (resultats["méthode"] == m)]
-            tenus = r.loc[r["€ / tôle"] <= intactes[m] * (1 + config.TOLES_ROBUSTESSE_TOLERANCE), "niveau"]
+            limite = intactes.loc[m, "€ / tôle"] * (1 + config.TOLES_ROBUSTESSE_TOLERANCE)
+            tenus = r.loc[r["€ / tôle"] <= limite, "niveau"]
             tenus = ", ".join(f"{n:g}" for n in sorted(tenus)) or "aucun niveau"
-            lignes.append(f"  {m:20s} {d:10s} : tient pour {tenus} "
+            lignes.append(f"    {d:10s} : tient pour {tenus} "
                           f"(niveaux testés : {', '.join(f'{n:g}' for n in config.TOLES_DEGRADATIONS[d])})")
     return "\n".join(lignes)
 
@@ -164,7 +199,10 @@ if __name__ == "__main__":
     seuils = {m: np.array(list(reglages[m]["seuils"].values())) for m in METHODES}
     params = json.load(open(config.REGLAGES / "toles_localisation.json", encoding="utf-8"))["params"]
     choix_svm = json.load(open(config.SORTIES / "toles_svm_choix.json", encoding="utf-8"))
+    # Repère : coût par tôle si aucun défaut n'était signalé (tout est manqué)
+    cout_rien = sum(se.COUT_MANQUE[int(t)] for v in vrai_te for t in v[:, 0]) / len(ch_te)
     print(f"TEST dégradé : {len(ch_te)} tôles, {len(conditions())} conditions. Réglages figés, rien n'est réajusté.")
+    print(f"Repère : si rien n'était signalé, {cout_rien:,.1f} € / tôle")
 
     # Modèles retenus, entraînés une fois : seules les images de test changent d'une condition à l'autre
     desc = svm.descripteurs_decoupage(parties)
@@ -174,11 +212,12 @@ if __name__ == "__main__":
     lignes = []
     for d, n in conditions():
         chemins = ecrire_images(ch_te, d, n)
-        desc_te = desc["test"] if d == "aucune" else svm.calculer_descripteurs(chemins)
+        desc_te = (desc["test"] if d == "aucune"
+                   else descripteurs_retenus(chemins, choix_svm["descripteurs"].split("+")))
         type_svm = modele_svm.predict(svm.assembler(desc_te, choix_svm["descripteurs"]))
         preds_yolo = yolo.predire(modele_yolo, chemins)
         mesures = {"YOLOv8n": mesurer(preds_yolo, vrai_te, seuils["YOLOv8n"], yolo.type_image(preds_yolo), y_te),
-                   "Référence classique": mesurer(loc.predire(chemins, type_svm, params), vrai_te,
+                   "Référence classique": mesurer(localiser(chemins, type_svm, params), vrai_te,
                                                   seuils["Référence classique"], type_svm, y_te)}
         for m in METHODES:
             lignes.append({"dégradation": d, "niveau": n, "méthode": m, **mesures[m]})
@@ -186,9 +225,11 @@ if __name__ == "__main__":
                                          for m in METHODES), flush=True)
 
     resultats = pd.DataFrame(lignes)
+    # part du coût « rien signalé » que la méthode évite encore : 100 % = parfait, 0 % = aussi cher que rien
+    resultats["coût évité (%)"] = (100 * (1 - resultats["€ / tôle"] / cout_rien)).round(1)
     config.SORTIES.mkdir(parents=True, exist_ok=True)
     resultats.to_csv(config.SORTIES / "toles_robustesse.csv", index=False)
-    figure_courbes(resultats, config.SORTIES / "toles_robustesse.png")
+    figure_courbes(resultats, cout_rien, config.SORTIES / "toles_robustesse.png")
     figure_exemples(ch_te[0], config.SORTIES / "toles_robustesse_exemples.png")
 
     with pd.option_context("display.width", 250, "display.max_columns", None):
