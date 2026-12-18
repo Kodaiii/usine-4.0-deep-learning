@@ -9,3 +9,6 @@ La commande `uv run python projet/lancer.py` relance tout le projet en environ 5
 Les résultats sont écrits dans `projet/sorties/`.
 
 Nous avons utilisé des outils d'IA pour nettoyer le code, réorganiser le dépôt et trouver des pistes quand nous bloquions sur un point.
+
+Liens vers les TPs :
+Adam (https://github.com/Kodaiii/application-deep-learning)
